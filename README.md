@@ -2,7 +2,7 @@
 
 面向 **Meta Quest（Quest 2 / 3 / 3S）↔ Android 手机 / 平板 ↔ Android TV / 电视盒子 ↔ Windows / macOS / Linux 电脑** 的纯局域网、免梯子低延迟多端互投、声音同步、单应用独立窗口流转、远程触控与文件 / APK 快传套件。
 
-> **MIT 开源项目**：完全本地局域网直连，无云端中转、无账号登录、无广告。安装包可直接在 [GitHub Releases](https://github.com/bilili-syy/quest-cast/releases/latest) 下载使用。
+> **MIT 开源项目**：完全本地局域网直连，无云端中转、无账号登录、无广告。安装包可直接在 [GitHub Releases](https://github.com/bilili-syy/quest-cast/releases/latest) 下载使用，详细图文上手步骤请看 [**使用文档（USER-GUIDE.md）**](docs/USER-GUIDE.md)。
 
 ---
 
