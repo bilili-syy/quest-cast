@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Soft Lavender Glassmorphism Palette -->
+    <color name="bg_root">#F8FAFF</color>
+    <color name="bg_hero">#EDF1FD</color>
+    <color name="bg_canvas_mid">#F4F7FF</color>
+    <color name="bg_canvas_end">#F8FAFF</color>
+    <color name="bg_sidebar">#F6F8FE</color>
+    <color name="sidebar_divider">#E4E9F8</color>
+
+    <color name="bg_card">#F2FFFFFF</color>
+    <color name="bg_card_elevated">#FFFFFFFF</color>
+    <color name="bg_input">#F6F8FE</color>
+    <color name="stroke_glass">#E4E9F8</color>
+    <color name="stroke_input">#DCE3F5</color>
+    <color name="stroke_focus">#4B63FA</color>
+
+    <!-- Brand & Accents -->
+    <color name="brand_indigo">#4B63FA</color>
+    <color name="brand_indigo_light">#E8EEFF</color>
+    <color name="brand_violet">#7C5CFF</color>
+    <color name="brand_mint">#18C19B</color>
+    <color name="brand_mint_light">#E7FAF4</color>
+    <color name="brand_blue">#4F8BFF</color>
+
+    <!-- Semantic Accents -->
+    <color name="accent_cyan">#4B63FA</color>
+    <color name="accent_indigo">#677BFF</color>
+    <color name="accent_green">#27D07D</color>
+    <color name="accent_green_dark">#12A36B</color>
+    <color name="accent_amber">#D97706</color>
+    <color name="accent_red">#EF4444</color>
+
+    <!-- Typography -->
+    <color name="text_primary">#151B2C</color>
+    <color name="text_nav_inactive">#3E475E</color>
+    <color name="text_secondary">#6C7690</color>
+    <color name="text_muted">#8E99B3</color>
+    <color name="text_on_dark">#F8FAFF</color>
+
+    <!-- Viewer Overlay -->
+    <color name="toolbar_scrim">#D9141C30</color>
+    <color name="toolbar_stroke">#4D8EA8FF</color>
+    <color name="viewer_text_secondary">#B8C5E6</color>
+</resources>

@@ -1,0 +1,1472 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>星链投屏 — 跨设备投屏 · 应用流转 · 屏幕控制</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2362E0E8'/%3E%3Cstop offset='50%25' stop-color='%234B7BFF'/%3E%3Cstop offset='100%25' stop-color='%237D5CFF'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M9.6 15.8C7.1 18.8 7.5 23.3 10.6 25.7L24.5 34.4C29.1 37.3 35.1 34 35.1 28.5V12.2C35.1 6.7 29.1 3.4 24.5 6.3L10.6 15Z' fill='url(%23g)'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="viewport-backdrop">
+    <div class="app-window" id="appWindow">
+      <!-- Mobile Compact Top Bar (<= 768px only) -->
+      <header class="mobile-topbar" aria-label="顶部栏">
+        <div class="brand brand-compact" id="btnMobileBrandHome" role="button" tabindex="0" title="星链投屏 首页">
+          <div class="brand-mark brand-mark-sm" aria-hidden="true">
+            <svg viewBox="0 0 40 40" width="30" height="30" fill="none">
+              <defs>
+                <linearGradient id="qGradAMob" x1="4" y1="6" x2="36" y2="34" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#62E0E8" />
+                  <stop offset="48%" stop-color="#4B7BFF" />
+                  <stop offset="100%" stop-color="#7D5CFF" />
+                </linearGradient>
+              </defs>
+              <path d="M9.6 15.8C7.1 18.8 7.5 23.3 10.6 25.7L24.5 34.4C29.1 37.3 35.1 34 35.1 28.5V12.2C35.1 6.7 29.1 3.4 24.5 6.3L10.6 15C10.2 15.2 9.9 15.5 9.6 15.8Z" fill="url(#qGradAMob)" />
+              <path d="M16.2 19.8C15.1 20.5 15.1 22.1 16.2 22.8L23.5 27.1C24.7 27.8 26.2 26.9 26.2 25.5V17.1C26.2 15.7 24.7 14.8 23.5 15.5L16.2 19.8Z" fill="#F6F8FE" fill-opacity="0.92" />
+            </svg>
+          </div>
+          <span class="brand-name brand-name-sm" data-i18n="brand.name">星链投屏</span>
+        </div>
+
+        <button id="btnMobileStatusPill" class="mobile-status-pill status-idle" type="button" title="查看附近设备">
+          <span class="status-dot" id="mobileStatusDot"></span>
+          <span class="status-text" id="mobileStatusText" data-i18n="status.waiting">等待设备连接</span>
+        </button>
+      </header>
+
+      <!-- Left Sidebar (Desktop & Tablet > 768px) -->
+      <aside class="sidebar" aria-label="主导航">
+        <div class="sidebar-top">
+          <!-- Brand Header -->
+          <div class="brand" id="btnBrandHome" role="button" tabindex="0" title="星链投屏 首页">
+            <div class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 40 40" width="36" height="36" fill="none">
+                <defs>
+                  <linearGradient id="qGradA" x1="4" y1="6" x2="36" y2="34" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#62E0E8" />
+                    <stop offset="48%" stop-color="#4B7BFF" />
+                    <stop offset="100%" stop-color="#7D5CFF" />
+                  </linearGradient>
+                  <linearGradient id="qGradB" x1="34" y1="6" x2="10" y2="34" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#8A6BFF" />
+                    <stop offset="55%" stop-color="#4B7BFF" />
+                    <stop offset="100%" stop-color="#5CE3E8" />
+                  </linearGradient>
+                  <linearGradient id="qSheen" x1="8" y1="6" x2="26" y2="28" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.72" />
+                    <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.06" />
+                  </linearGradient>
+                </defs>
+                <path d="M12.2 9.4C14.8 4.9 21.3 4.9 23.9 9.4L33.4 25.8C36 30.3 32.8 35.9 27.6 35.9H16.5C11.3 35.9 8.1 30.3 10.7 25.8L12.2 9.4Z" fill="url(#qGradB)" opacity="0.28" transform="rotate(-14 20 20)" />
+                <path d="M9.6 15.8C7.1 18.8 7.5 23.3 10.6 25.7L24.5 34.4C29.1 37.3 35.1 34 35.1 28.5V12.2C35.1 6.7 29.1 3.4 24.5 6.3L10.6 15C10.2 15.2 9.9 15.5 9.6 15.8Z" fill="url(#qGradA)" />
+                <path d="M10.4 16.4C8.4 18.8 8.7 22.3 11.2 24.2L23.9 32.1C27.5 34.4 32.3 31.8 32.3 27.5V13.2C32.3 8.9 27.5 6.3 23.9 8.6L11.2 16.5" fill="url(#qSheen)" opacity="0.52" />
+                <path d="M16.2 19.8C15.1 20.5 15.1 22.1 16.2 22.8L23.5 27.1C24.7 27.8 26.2 26.9 26.2 25.5V17.1C26.2 15.7 24.7 14.8 23.5 15.5L16.2 19.8Z" fill="#F6F8FE" fill-opacity="0.92" />
+              </svg>
+            </div>
+            <span class="brand-name" data-i18n="brand.name">星链投屏</span>
+          </div>
+
+          <!-- 5 Navigation Tabs -->
+          <nav class="nav-list" role="tablist">
+            <button class="nav-item active" data-tab="home" role="tab" aria-selected="true" type="button">
+              <span class="nav-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="19" height="19" fill="none">
+                  <path class="icon-fill-able" d="M4.5 10.6L12 4.5L19.5 10.6V18.5C19.5 19.3 18.8 20 18 20H14.5V14.8C14.5 14.2 14.1 13.8 13.5 13.8H10.5C9.9 13.8 9.5 14.2 9.5 14.8V20H6C5.2 20 4.5 19.3 4.5 18.5V10.6Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                </svg>
+              </span>
+              <span class="nav-label" data-i18n="nav.home">首页</span>
+            </button>
+
+            <button class="nav-item" data-tab="cast" role="tab" aria-selected="false" type="button">
+              <span class="nav-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="19" height="19" fill="none">
+                  <rect x="3.5" y="4.5" width="17" height="12" rx="2.6" stroke="currentColor" stroke-width="1.8" />
+                  <path d="M9 19.5H15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                  <path d="M12 16.5V19.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                </svg>
+              </span>
+              <span class="nav-label" data-i18n="nav.cast">投屏</span>
+              <span id="navLiveBadge" class="nav-live-dot hidden" title="正在投屏"></span>
+            </button>
+
+            <button class="nav-item" data-tab="handoff" role="tab" aria-selected="false" type="button">
+              <span class="nav-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="19" height="19" fill="none">
+                  <rect x="4" y="4" width="6.5" height="6.5" rx="2" stroke="currentColor" stroke-width="1.8" />
+                  <rect x="13.5" y="4" width="6.5" height="6.5" rx="2" stroke="currentColor" stroke-width="1.8" />
+                  <rect x="4" y="13.5" width="6.5" height="6.5" rx="2" stroke="currentColor" stroke-width="1.8" />
+                  <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2" stroke="currentColor" stroke-width="1.8" />
+                </svg>
+              </span>
+              <span class="nav-label" data-i18n="nav.handoff">应用流转</span>
+            </button>
+
+            <button class="nav-item" data-tab="control" role="tab" aria-selected="false" type="button">
+              <span class="nav-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="19" height="19" fill="none">
+                  <rect x="6.5" y="3.5" width="11" height="17" rx="3" stroke="currentColor" stroke-width="1.8" />
+                  <circle cx="12" cy="10" r="1.5" fill="currentColor" />
+                  <path d="M10.2 15.8H13.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                </svg>
+              </span>
+              <span class="nav-label" data-i18n="nav.control">屏幕控制</span>
+            </button>
+
+            <button class="nav-item" data-tab="settings" role="tab" aria-selected="false" type="button">
+              <span class="nav-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="19" height="19" fill="none">
+                  <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8" />
+                  <path d="M19.4 15A1.65 1.65 0 0 0 19.73 16.82L19.79 16.88A2 2 0 1 1 16.96 19.71L16.9 19.65A1.65 1.65 0 0 0 15.08 19.32A1.65 1.65 0 0 0 14.08 20.83V21A2 2 0 1 1 10.08 21V20.91A1.65 1.65 0 0 0 9 19.4A1.65 1.65 0 0 0 7.18 19.73L7.12 19.79A2 2 0 1 1 4.29 16.96L4.35 16.9A1.65 1.65 0 0 0 4.68 15.08A1.65 1.65 0 0 0 3.17 14.08H3A2 2 0 1 1 3 10.08H3.09A1.65 1.65 0 0 0 4.6 9A1.65 1.65 0 0 0 4.27 7.18L4.21 7.12A2 2 0 1 1 7.04 4.29L7.1 4.35A1.65 1.65 0 0 0 8.92 4.68H9A1.65 1.65 0 0 0 10 3.17V3A2 2 0 1 1 14 3V3.09A1.65 1.65 0 0 0 15 4.6A1.65 1.65 0 0 0 16.82 4.27L16.88 4.21A2 2 0 1 1 19.71 7.04L19.65 7.1A1.65 1.65 0 0 0 19.32 8.92V9A1.65 1.65 0 0 0 20.83 10H21A2 2 0 1 1 21 14H20.91A1.65 1.65 0 0 0 19.4 15Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </span>
+              <span class="nav-label" data-i18n="nav.settings">设置</span>
+            </button>
+          </nav>
+        </div>
+
+        <!-- Bottom Sidebar Status Pill -->
+        <div class="sidebar-footer">
+          <button id="btnDeviceStatusPill" class="device-status-pill status-idle" type="button" title="查看附近设备与快速连接">
+            <span class="status-dot" id="sidebarStatusDot"></span>
+            <span class="status-text" id="sidebarStatusText" data-i18n="status.waiting">等待设备连接</span>
+            <svg class="status-chevron" viewBox="0 0 16 16" width="14" height="14" fill="none">
+              <path d="M6 3.5L10.5 8L6 12.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Main Canvas -->
+      <main class="main-canvas" id="mainCanvas">
+        <!-- ===================== TAB 1: HOME (首页) ===================== -->
+        <section id="view-home" class="view-pane active" aria-label="首页">
+          <!-- Compact Hero Section with Transparent WebP -->
+          <div class="hero-section">
+            <div class="hero-aura" aria-hidden="true"></div>
+            <div class="hero-copy">
+              <h1 class="hero-title" data-i18n="hero.title">跨设备投屏 · 无缝流转</h1>
+              <p class="hero-subtitle" data-i18n="hero.subtitle">让画面、应用与文件在电脑、手机、电视与 Quest 3 之间自由流动</p>
+            </div>
+            <div class="hero-art-wrap">
+              <img src="/hero-devices.webp" alt="星链投屏多设备互联示意" class="hero-art-img" draggable="false" />
+            </div>
+          </div>
+
+          <!-- Real-Time Status Strip -->
+          <div class="home-status-wrap">
+            <div class="glass-panel home-status-bar" aria-label="实时状态面板">
+              <button id="btnHomeOnlineDevices" class="home-stat-btn" type="button" title="点击查看已信任与附近在线设备">
+                <span class="home-stat-label" data-i18n="home.onlineLabel">信任与在线</span>
+                <span class="home-stat-value">
+                  <span id="homeOnlineDot" class="mini-dot dot-idle"></span>
+                  <strong id="homeOnlineCount">已信任 0 台 · 在线 0 台</strong>
+                </span>
+              </button>
+
+              <div class="home-stat-divider" aria-hidden="true"></div>
+
+              <div class="home-stat-cell">
+                <span class="home-stat-label" data-i18n="home.sessionLabel">当前会话</span>
+                <span class="home-stat-value">
+                  <span id="homeSessionDot" class="mini-dot dot-idle"></span>
+                  <strong id="homeSessionText">待机中</strong>
+                </span>
+              </div>
+
+              <div class="home-stat-divider" aria-hidden="true"></div>
+
+              <!-- Single Unified Add Device Action -->
+              <div class="home-stat-cell home-add-device-cell">
+                <span class="home-stat-label" data-i18n="home.deviceManageLabel">设备互联</span>
+                <button id="btnHomeAddDevice" class="btn btn-xs btn-soft" type="button" data-i18n="common.addDevice">+ 添加设备</button>
+              </div>
+
+              <button id="btnHomeQuickCast" class="btn btn-primary home-quick-cast-btn" type="button">
+                <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+                  <rect x="2.5" y="3.5" width="15" height="10.5" rx="2" stroke="currentColor" stroke-width="1.8" />
+                  <path d="M7.5 16.5H12.5M10 14V16.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                </svg>
+                <span id="btnHomeQuickCastText" data-i18n="home.quickCast">一键投屏</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 3 Feature Bento Cards -->
+          <div class="bento-area">
+            <div class="bento-row-top">
+              <!-- Card 1: 投屏 -->
+              <button class="bento-card bento-cast" data-jump-tab="cast" type="button">
+                <div class="bento-bg-rings" aria-hidden="true"></div>
+                <div class="bento-icon-3d icon-cast" aria-hidden="true">
+                  <svg viewBox="0 0 28 28" width="28" height="28" fill="none">
+                    <rect x="4" y="6" width="20" height="13.5" rx="3" stroke="#FFFFFF" stroke-width="2.1" />
+                    <path d="M10.5 21.5L14 17.5L17.5 21.5H10.5Z" fill="#FFFFFF" />
+                    <path d="M8.5 14.8C10.5 12.5 13 11.4 16.5 11.4" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round" opacity="0.65" />
+                  </svg>
+                </div>
+                <div class="bento-text">
+                  <div class="bento-title" data-i18n="bento.castTitle">投屏</div>
+                  <div class="bento-desc" data-i18n="bento.castDesc">将内容投到大屏</div>
+                </div>
+                <span class="bento-chevron-circle" aria-hidden="true">
+                  <svg viewBox="0 0 16 16" width="16" height="16" fill="none">
+                    <path d="M6.2 3.8L10.4 8L6.2 12.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </span>
+              </button>
+
+              <!-- Card 2: 应用流转 -->
+              <button class="bento-card bento-handoff" data-jump-tab="handoff" type="button">
+                <div class="bento-bg-rings rings-mint" aria-hidden="true"></div>
+                <div class="bento-icon-3d icon-handoff" aria-hidden="true">
+                  <svg viewBox="0 0 28 28" width="28" height="28" fill="none">
+                    <path d="M6.5 10.5H21.5M21.5 10.5L17.5 6.8M21.5 10.5L17.5 14.2" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                    <path d="M21.5 18H6.5M6.5 18L10.5 14.3M6.5 18L10.5 21.7" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </div>
+                <div class="bento-text">
+                  <div class="bento-title" data-i18n="bento.handoffTitle">应用流转</div>
+                  <div class="bento-desc" data-i18n="bento.handoffDesc">在设备间接续使用应用</div>
+                </div>
+                <span class="bento-chevron-circle" aria-hidden="true">
+                  <svg viewBox="0 0 16 16" width="16" height="16" fill="none">
+                    <path d="M6.2 3.8L10.4 8L6.2 12.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </span>
+              </button>
+            </div>
+
+            <!-- Row 2: Full-width Card 3: 屏幕控制 -->
+            <div class="bento-card bento-control" data-jump-tab="control" role="button" tabindex="0">
+              <div class="control-watermark" aria-hidden="true">
+                <span class="ripple r1"></span>
+                <span class="ripple r2"></span>
+                <span class="ripple r3"></span>
+                <svg class="watermark-cursor" viewBox="0 0 48 48" width="44" height="44" fill="none">
+                  <path d="M13 8L37 22.8L25.5 25.4L20.5 36.8L13 8Z" fill="#7D96F2" fill-opacity="0.22" />
+                </svg>
+              </div>
+              <div class="bento-icon-circle icon-control" aria-hidden="true">
+                <svg viewBox="0 0 28 28" width="26" height="26" fill="none">
+                  <path d="M9.5 6.5L21.5 14.2L15.3 15.8L12.6 21.8L9.5 6.5Z" fill="#FFFFFF" />
+                </svg>
+              </div>
+              <div class="bento-text">
+                <div class="bento-title" data-i18n="bento.controlTitle">屏幕控制</div>
+                <div class="bento-desc" data-i18n="bento.controlDesc">远程操控另一台设备</div>
+              </div>
+              <span class="bento-pill-cta">
+                <span data-i18n="bento.controlCta">开始控制</span>
+                <svg viewBox="0 0 16 16" width="14" height="14" fill="none">
+                  <path d="M6 3.5L10.5 8L6 12.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </span>
+            </div>
+          </div>
+
+          <!-- Always-Accessible Persistent Received Files Card on Home -->
+          <div class="home-files-wrap">
+            <section id="homeReceivedFilesCard" class="glass-card home-files-card">
+              <div class="card-head">
+                <div class="card-head-left">
+                  <span class="card-icon-badge badge-lavender-soft" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="19" height="19" fill="none">
+                      <path d="M4.5 7.5C4.5 6.4 5.4 5.5 6.5 5.5H10L12 7.5H17.5C18.6 7.5 19.5 8.4 19.5 9.5V16.5C19.5 17.6 18.6 18.5 17.5 18.5H6.5C5.4 18.5 4.5 17.6 4.5 16.5V7.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                    </svg>
+                  </span>
+                  <div>
+                    <h3 data-i18n="home.receivedFilesTitle">收到的文件</h3>
+                    <p class="card-sub" data-i18n="home.receivedFilesSub">局域网直传文件将自动保存原文件名，支持实时进度与一键打开所在文件夹</p>
+                  </div>
+                </div>
+                <div class="home-files-actions">
+                  <span id="homeFilesCountBadge" class="badge badge-lavender">0</span>
+                  <button id="btnHomeRefreshFiles" class="btn btn-xs btn-soft" type="button" data-i18n="common.refresh">刷新</button>
+                  <button id="btnHomeSendFile" class="btn btn-xs btn-primary" type="button" data-i18n="home.sendFile">发送文件</button>
+                </div>
+              </div>
+
+              <div id="homeIncomingProgressBox" class="upload-progress-box incoming-progress-box hidden">
+                <div class="upload-progress-head">
+                  <span id="homeIncomingFileName" class="upload-file-name">正在接收文件...</span>
+                  <span id="homeIncomingProgressMeta" class="upload-progress-meta">0%</span>
+                </div>
+                <div class="upload-progress-track">
+                  <div id="homeIncomingProgressBar" class="upload-progress-fill"></div>
+                </div>
+              </div>
+
+              <div id="homeFilesList" class="files-list">
+                <div class="empty-state-box" data-i18n="handoff.filesEmpty">暂无已接收文件，可从应用流转上传或由手机 / Quest 3 发送至此设备。</div>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <!-- ===================== TAB 2: CAST (投屏 — 唯一实时视频页) ===================== -->
+        <section id="view-cast" class="view-pane stage-view" aria-label="投屏">
+          <!-- Page Header -->
+          <header class="page-header">
+            <div class="page-header-copy">
+              <h2 class="page-title" data-i18n="cast.pageTitle">跨设备投屏</h2>
+              <p class="page-sub" data-i18n="cast.pageSub">低延迟观看手机 / 电视 / Quest 3 画面，或将本机屏幕一键投送到局域网大屏</p>
+            </div>
+            <div class="page-header-actions">
+              <button id="btnOpenDevicesFromStage" class="btn btn-soft btn-sm" type="button">
+                <svg viewBox="0 0 20 20" width="15" height="15" fill="none" aria-hidden="true">
+                  <circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.6" />
+                  <path d="M10 6.5V13.5M6.5 10H13.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                </svg>
+                <span data-i18n="cast.pickDevice">选择附近设备</span>
+              </button>
+            </div>
+          </header>
+
+          <!-- Clean Decluttered Stage Toolbar -->
+          <div class="glass-panel stage-toolbar">
+            <div class="stage-target-group">
+              <span id="connPill" class="status-chip chip-idle">
+                <span class="dot"></span>
+                <span id="connText" data-i18n="cast.disconnected">未连接设备</span>
+              </span>
+              <span class="target-sep">·</span>
+              <strong id="targetLabel" class="target-name" data-i18n="cast.noTarget">未选择设备</strong>
+              <button id="pairStatusBadge" class="badge badge-muted badge-clickable" type="button" title="点击添加或连接设备" data-i18n="auth.unpaired">未配对</button>
+              <span id="hudFriendlyPill" class="quality-pill hidden" title="当前画面清晰度与传输模式">
+                <span id="hudQualityLabel">高清 (1080p)</span>
+                <span class="sep">·</span>
+                <span id="hudModeLabel">极速画质</span>
+              </span>
+            </div>
+
+            <div class="stage-right-tools">
+              <!-- Primary Action 1: In-page Remote Control Toggle -->
+              <label id="remoteControlPill" class="remote-control-pill" for="toggleRemoteControl" title="开启后可在画面上直接触控、点击与远程输入">
+                <span data-i18n="cast.remoteControl">远程反控</span>
+                <input id="toggleRemoteControl" type="checkbox" class="switch switch-sm" />
+              </label>
+
+              <!-- Primary Action 2: Audio Toggle -->
+              <button id="btnToggleAudio" class="btn btn-sm btn-soft audio-toggle-btn" type="button" data-i18n="cast.audioMuted">静音</button>
+
+              <!-- Primary Action 3: Cast Desktop -->
+              <button id="btnCastDesktop" class="btn btn-sm btn-primary" type="button">
+                <span id="btnCastDesktopText" data-i18n="cast.castDesktop">投射本机屏幕</span>
+              </button>
+
+              <!-- Primary Action 4: Fullscreen -->
+              <button id="btnFullscreen" class="btn btn-sm btn-soft" type="button" data-i18n="cast.fullscreen">全屏</button>
+
+              <!-- Primary Action 5: More Dropdown -->
+              <div class="more-menu-wrap">
+                <button id="btnStageMore" class="btn btn-sm btn-soft" type="button" aria-haspopup="menu" aria-expanded="false" data-i18n="cast.more">更多 ▾</button>
+                <div id="stageMoreMenu" class="dropdown-menu hidden" role="menu" aria-label="More options">
+                  <button id="btnRequestKeyframe" class="dropdown-item" type="button" role="menuitem" data-i18n="cast.refreshFrame">刷新画面</button>
+                  <button id="btnRotate" class="dropdown-item" type="button" role="menuitem" data-i18n="cast.rotate">旋转 90°</button>
+                  <button id="btnCopyStageUrl" class="dropdown-item" type="button" role="menuitem" data-i18n="cast.copyUrl">复制访问地址</button>
+                  <div class="dropdown-sep" aria-hidden="true"></div>
+                  <button id="btnDisconnect" class="dropdown-item dropdown-item-danger hidden" type="button" role="menuitem" data-i18n="cast.disconnect">断开连接</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Remote Control Authorization Status Hint (shown ONLY during live viewing when target disables control or accessibility) -->
+          <div id="remoteControlUnavailableBar" class="inline-warning-bar hidden" role="status">
+            <span id="remoteControlUnavailableText" data-i18n="cast.controlUnavailable">仅观看模式：如需远程反控，请在对方「屏幕控制」页开启远程控制与无障碍服务（不影响正常观看画面）</span>
+          </div>
+
+          <!-- Single-Jump Unpaired Prompt (no scattered inline PIN inputs) -->
+          <div id="stagePairHintBar" class="inline-pair-bar hidden">
+            <div class="inline-pair-copy">
+              <strong data-i18n="cast.pairHintTitle">尚未完成设备配对</strong>
+              <span data-i18n="cast.pairHintDesc">完成一次设备添加与配对后，即可解锁触控点击、键鼠操作与远程文字输入。</span>
+            </div>
+            <button id="btnStageAddDevice" class="btn btn-primary btn-sm" type="button" data-i18n="common.addDevice">+ 添加设备</button>
+          </div>
+
+          <!-- Live Video Canvas Frame + Guided Empty QR State -->
+          <div class="stage-frame">
+            <div id="stageContainer" class="stage-container">
+              <canvas id="videoCanvas"></canvas>
+              <div id="stagePlaceholder" class="stage-placeholder">
+                <div id="stageEmptyQrCard" class="empty-qr-card">
+                  <div class="empty-qr-left">
+                    <div id="stageQrBox" class="qr-svg-box" aria-label="LAN QR Code"></div>
+                    <div class="empty-qr-caption" data-i18n="cast.qrCaption">扫码免安装打开</div>
+                  </div>
+                  <div class="empty-qr-right">
+                    <h3 class="empty-qr-title" data-i18n="cast.emptyTitle">扫码或选择设备，即刻开始投屏</h3>
+                    <div class="empty-url-box">
+                      <code id="stageLocalUrl" data-i18n="cast.loadingUrl">正在获取本机地址...</code>
+                      <button id="btnCopyEmptyUrl" class="btn btn-xs btn-soft" type="button" data-i18n="common.copyUrl">复制地址</button>
+                    </div>
+                    <ol class="empty-steps">
+                      <li data-i18n="cast.step1">确保手机、电视或 Quest 3 与电脑连接同一 Wi-Fi</li>
+                      <li data-i18n="cast.step2">用设备扫码或浏览器输入上方地址，免装软件即可观看</li>
+                      <li data-i18n="cast.step3">点击下方「投射本机屏幕」或选择附近设备立即互联</li>
+                    </ol>
+                    <div class="placeholder-actions">
+                      <button id="btnPlaceholderCastDesktop" class="btn btn-primary btn-sm" type="button" data-i18n="cast.castDesktop">投射本机屏幕</button>
+                      <button id="btnPlaceholderOpenModal" class="btn btn-soft btn-sm" type="button" data-i18n="cast.pickDevice">选择附近设备</button>
+                      <button id="btnPlaceholderConnectLocal" class="btn btn-soft btn-sm" type="button" data-i18n="common.connectLocal">连接本机服务</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Connected-but-Not-Streaming Waiting State Card (replaces QR card so users are never misled) -->
+                <div id="stageWaitingPeerCard" class="waiting-stream-card hidden" role="status">
+                  <div class="waiting-status-pill">
+                    <span class="dot"></span>
+                    <span data-i18n="cast.waitingBadge">已配对并连接 · 等待对方推送画面</span>
+                  </div>
+                  <h3 id="waitingPeerTitle" class="waiting-device-title">已连接对方设备，等待对方开始投屏</h3>
+                  <p id="waitingPeerReason" class="waiting-reason" data-i18n="cast.waitingReason">受手机 / Quest 系统隐私限制，电脑端无法远程静默开启对方录屏。</p>
+                  <ol class="waiting-steps">
+                    <li id="waitingPeerStep1">请在对方设备打开「星链投屏」App，进入「投屏」页</li>
+                    <li id="waitingPeerStep2" data-i18n="cast.waitingStep2">点击「开始投屏本机画面」并允许系统录屏弹窗，画面与声音将自动显示在此处</li>
+                  </ol>
+                  <div class="placeholder-actions">
+                    <button id="btnWaitingCastToPeer" class="btn btn-primary btn-sm" type="button" data-i18n="cast.waitingCastDesktop">改为投射电脑屏幕</button>
+                    <button id="btnWaitingSwitchDevice" class="btn btn-soft btn-sm" type="button" data-i18n="cast.waitingSwitchDevice">切换其他设备</button>
+                    <button id="btnWaitingRefresh" class="btn btn-soft btn-sm" type="button" data-i18n="cast.refreshFrame">刷新画面</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Compact Remote Control Footer Strip (revealed ONLY when 远程反控 is toggled ON) -->
+          <div id="castControlFooter" class="glass-panel control-bar hidden">
+            <div class="nav-buttons">
+              <button class="btn btn-xs btn-soft" data-key="BACK" type="button" data-i18n="key.back">◀ 返回</button>
+              <button class="btn btn-xs btn-soft" data-key="HOME" type="button" data-i18n="key.home">⌂ 主页</button>
+              <button class="btn btn-xs btn-soft" data-key="RECENTS" type="button" data-i18n="key.recents">▢ 多任务</button>
+              <button class="btn btn-xs btn-soft" data-key="ESC" type="button">ESC</button>
+              <button class="btn btn-xs btn-soft" data-key="ENTER" type="button" data-i18n="key.enter">↵ 确认</button>
+              <button class="btn btn-xs btn-soft" data-key="VOLUME_DOWN" type="button" data-i18n="key.volDown">音量-</button>
+              <button class="btn btn-xs btn-soft" data-key="VOLUME_UP" type="button" data-i18n="key.volUp">音量+</button>
+            </div>
+            <form id="textInputForm" class="text-input-form">
+              <input id="remoteTextInput" type="text" placeholder="输入中文或英文发送到远端设备..." data-i18n-placeholder="cast.textPlaceholder" autocomplete="off" />
+              <button type="submit" class="btn btn-primary btn-sm" data-i18n="cast.sendText">发送文字</button>
+            </form>
+          </div>
+
+          <!-- Quick Nearby Devices Strip -->
+          <div class="glass-panel quick-peers-strip">
+            <div class="strip-label" data-i18n="cast.nearbyLabel">附近设备</div>
+            <div id="quickPeersChips" class="quick-peers-chips">
+              <span class="muted-inline" data-i18n="common.searchingPeers">正在搜索附近设备...</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== TAB 3: APP HANDOFF (应用流转) ===================== -->
+        <section id="view-handoff" class="view-pane scroll-view" aria-label="应用流转">
+          <header class="page-header">
+            <div class="page-header-copy">
+              <h2 class="page-title" data-i18n="handoff.pageTitle">应用流转</h2>
+              <p class="page-sub" data-i18n="handoff.pageSub">跨设备一键打开远端应用并自动投屏，支持网页链接接续、剪贴板同步与局域网文件快传</p>
+            </div>
+            <div class="page-header-actions">
+              <span id="handoffTargetChip" class="status-chip chip-soft">
+                <span data-i18n="handoff.targetPrefix">目标：</span><strong id="handoffTargetName" data-i18n="common.localService">本机服务</strong>
+              </span>
+              <span id="authStateTag" class="badge badge-muted" data-i18n="auth.readOnly">只读预览</span>
+              <button id="btnOpenDevicesFromHandoff" class="btn btn-soft btn-sm" type="button" data-i18n="handoff.switchDevice">切换设备</button>
+            </div>
+          </header>
+
+          <!-- Unpaired Prompt (single jump button to unified Add Device modal) -->
+          <div id="handoffPairBanner" class="glass-panel pair-banner">
+            <div class="pair-banner-info">
+              <div class="pair-banner-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
+                  <rect x="5" y="11" width="14" height="9" rx="2.2" stroke="currentColor" stroke-width="1.8" />
+                  <path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                </svg>
+              </div>
+              <div>
+                <div class="pair-banner-title" data-i18n="handoff.pairTitle">尚未配对目标设备</div>
+                <div class="pair-banner-desc" data-i18n="handoff.pairDesc">完成一次设备添加后，即可获取远端应用列表、流转网页链接与同步剪贴板。</div>
+              </div>
+            </div>
+            <button id="btnHandoffAddDevice" class="btn btn-primary btn-sm" type="button" data-i18n="common.addDevice">+ 添加设备</button>
+          </div>
+
+          <div class="handoff-grid">
+            <!-- Remote Apps Card -->
+            <section class="glass-card handoff-apps-card">
+              <div class="card-head">
+                <div class="card-head-left">
+                  <span class="card-icon-badge badge-mint-soft" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="19" height="19" fill="none">
+                      <rect x="4" y="4" width="6.5" height="6.5" rx="1.8" stroke="currentColor" stroke-width="1.8" />
+                      <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8" stroke="currentColor" stroke-width="1.8" />
+                      <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8" stroke="currentColor" stroke-width="1.8" />
+                      <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8" stroke="currentColor" stroke-width="1.8" />
+                    </svg>
+                  </span>
+                  <div>
+                    <h3 data-i18n="handoff.appsTitle">远端应用一键流转</h3>
+                    <p class="card-sub" data-i18n="handoff.appsSub">点击任意应用将在目标设备打开并自动切入实时画面</p>
+                  </div>
+                </div>
+                <button id="btnLoadApps" class="btn btn-soft btn-sm" type="button" data-i18n="handoff.refreshApps">刷新列表</button>
+              </div>
+              <div class="display-mode-bar">
+                <span class="display-mode-label" data-i18n="handoff.displayModeLabel">流转模式</span>
+                <div class="segmented-pill" role="radiogroup" aria-label="Display mode">
+                  <button id="btnModeMirror" class="seg-btn active" type="button" data-display-mode="MIRROR" data-i18n="handoff.modeMirror">全屏镜像</button>
+                  <button id="btnModeVirtual" class="seg-btn" type="button" data-display-mode="VIRTUAL_SINGLE_APP" data-i18n="handoff.modeVirtual">单应用独立屏</button>
+                </div>
+              </div>
+              <div id="appsGrid" class="apps-grid">
+                <div class="empty-state-box" data-i18n="handoff.appsEmptyInit">
+                  完成一次设备添加与确认后点击「刷新列表」，即可浏览并一键打开远端应用。
+                </div>
+              </div>
+            </section>
+
+            <!-- Right Column: URL Handoff + Two-Way Clipboard -->
+            <div class="handoff-side-stack">
+              <section class="glass-card">
+                <div class="card-head">
+                  <div class="card-head-left">
+                    <span class="card-icon-badge badge-lavender-soft" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" width="19" height="19" fill="none">
+                        <path d="M10 13.5a4.5 4.5 0 0 0 6.36 0l2.14-2.14a4.5 4.5 0 0 0-6.36-6.36L10.9 6.24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                        <path d="M14 10.5a4.5 4.5 0 0 0-6.36 0L5.5 12.64a4.5 4.5 0 0 0 6.36 6.36l1.24-1.24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                      </svg>
+                    </span>
+                    <div>
+                      <h3 data-i18n="handoff.urlTitle">链接流转</h3>
+                      <p class="card-sub" data-i18n="handoff.urlSub">在 Quest 3 / 电视 / 手机 / 电脑上立即接续浏览</p>
+                    </div>
+                  </div>
+                </div>
+                <form id="urlHandoffForm" class="stack-form">
+                  <input id="handoffUrlInput" type="url" placeholder="https://www.bilibili.com/..." required />
+                  <button type="submit" class="btn btn-primary btn-full" data-i18n="handoff.openUrlBtn">在远端设备打开链接</button>
+                </form>
+              </section>
+
+              <section class="glass-card">
+                <div class="card-head">
+                  <div class="card-head-left">
+                    <span class="card-icon-badge badge-blue-soft" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" width="19" height="19" fill="none">
+                        <rect x="6" y="5" width="12" height="15" rx="2.2" stroke="currentColor" stroke-width="1.8" />
+                        <path d="M9 5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7H9V5.5Z" stroke="currentColor" stroke-width="1.8" />
+                      </svg>
+                    </span>
+                    <div>
+                      <h3 data-i18n="handoff.clipTitle">双向剪贴板同步</h3>
+                      <p class="card-sub" data-i18n="handoff.clipSub">跨设备实时互传文本与片段</p>
+                    </div>
+                  </div>
+                  <button id="btnPullClipboard" class="btn btn-soft btn-xs" type="button" data-i18n="handoff.pullClip">从远端拉取</button>
+                </div>
+                <textarea id="clipboardInput" rows="4" placeholder="输入或粘贴文本，一键推送到远端设备剪贴板..." data-i18n-placeholder="handoff.clipPlaceholder"></textarea>
+                <div class="btn-row">
+                  <button id="btnPushClipboard" class="btn btn-primary btn-sm flex-1" type="button" data-i18n="handoff.pushClip">推送到远端</button>
+                  <button id="btnCopyLocalClip" class="btn btn-soft btn-sm" type="button" data-i18n="handoff.copyLocalClip">复制本地</button>
+                </div>
+              </section>
+            </div>
+          </div>
+
+          <!-- LAN File & APK Fast Transfer Card -->
+          <section class="glass-card file-transfer-card">
+            <div class="card-head">
+              <div class="card-head-left">
+                <span class="card-icon-badge badge-lavender-soft" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="19" height="19" fill="none">
+                    <path d="M12 3.5L20 7.8V16.2L12 20.5L4 16.2V7.8L12 3.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                    <path d="M12 12L20 7.8M12 12L4 7.8M12 12V20.5" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                  </svg>
+                </span>
+                <div>
+                  <h3 data-i18n="handoff.filesTitle">文件 / APK 局域网快传</h3>
+                  <p class="card-sub" data-i18n="handoff.filesSub">拖拽或选择任意文件与安装包直传目标设备，不走公网、原速传输</p>
+                </div>
+              </div>
+              <button id="btnRefreshFiles" class="btn btn-soft btn-sm" type="button" data-i18n="handoff.refreshFiles">刷新文件列表</button>
+            </div>
+
+            <div class="file-transfer-layout">
+              <div id="fileDropZone" class="file-dropzone" role="button" tabindex="0" aria-label="Upload file">
+                <input id="fileUploadInput" type="file" class="hidden" />
+                <div class="dropzone-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
+                    <path d="M12 16V5M12 5L7.5 9.5M12 5L16.5 9.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    <path d="M5 18.5H19" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                  </svg>
+                </div>
+                <div class="dropzone-title" data-i18n="handoff.dropTitle">拖拽文件或 .apk 到此处发送</div>
+                <div class="dropzone-sub" data-i18n="handoff.dropSub">同一 Wi-Fi 直传 · 单文件最高支持 4 GB · 自动完整性校验</div>
+                <button id="btnChooseFile" class="btn btn-primary btn-sm" type="button" data-i18n="handoff.chooseFile">选择本地文件 / APK</button>
+
+                <div id="uploadProgressBox" class="upload-progress-box hidden">
+                  <div class="upload-progress-head">
+                    <span id="uploadFileName" class="upload-file-name" data-i18n="handoff.uploading">上传中...</span>
+                    <span id="uploadProgressMeta" class="upload-progress-meta">0% · 0.0 MB/s</span>
+                  </div>
+                  <div class="upload-progress-track">
+                    <div id="uploadProgressBar" class="upload-progress-fill"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="received-files-panel">
+                <div class="received-files-head">
+                  <span data-i18n="handoff.receivedTitle">收到的文件</span>
+                  <span id="filesCountBadge" class="badge badge-lavender">0</span>
+                </div>
+                <div id="incomingTransferBox" class="upload-progress-box incoming-progress-box hidden">
+                  <div class="upload-progress-head">
+                    <span id="incomingTransferName" class="upload-file-name">正在接收文件...</span>
+                    <span id="incomingTransferMeta" class="upload-progress-meta">0%</span>
+                  </div>
+                  <div class="upload-progress-track">
+                    <div id="incomingTransferBar" class="upload-progress-fill"></div>
+                  </div>
+                </div>
+                <div id="filesList" class="files-list">
+                  <div class="empty-state-box" data-i18n="handoff.filesEmpty">暂无已接收文件，可从左侧上传或由手机 / Quest 3 发送至此设备。</div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </section>
+
+        <!-- ===================== TAB 4: SCREEN CONTROL (屏幕控制 — 无重复播放器) ===================== -->
+        <section id="view-control" class="view-pane scroll-view" aria-label="屏幕控制">
+          <header class="page-header">
+            <div class="page-header-copy">
+              <h2 class="page-title" data-i18n="control.pageTitle">屏幕控制与安全开关</h2>
+              <p class="page-sub" data-i18n="control.pageSub">集中管理本机反控权限，或一键选择附近设备进入实时反控画面</p>
+            </div>
+            <div class="page-header-actions">
+              <button id="btnControlRefreshPeers" class="btn btn-soft btn-sm" type="button" data-i18n="common.refreshPeers">刷新附近设备</button>
+            </div>
+          </header>
+
+          <div class="control-hub-grid">
+            <!-- Card 1: Local PC Remote Control Toggle + Emergency Stop -->
+            <section class="glass-card control-security-card">
+              <div class="card-head">
+                <div class="card-head-left">
+                  <span class="card-icon-badge badge-blue-soft" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="19" height="19" fill="none">
+                      <path d="M12 3.5L19 6.5V12C19 16.4 16 19.6 12 20.8C8 19.6 5 16.4 5 12V6.5L12 3.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                      <path d="M9.2 12.2L11.2 14.2L15.2 10.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </span>
+                  <div>
+                    <h3 data-i18n="control.localTitle">本机反控安全开关</h3>
+                    <p class="card-sub" data-i18n="control.localSub">控制是否允许其他局域网设备操作本机 Windows 鼠标与键盘</p>
+                  </div>
+                </div>
+                <span id="localControlStatusBadge" class="badge badge-muted" data-i18n="control.badgeOff">已安全关闭</span>
+              </div>
+
+              <label id="controlLocalToggleCard" class="toggle-card hidden" for="toggleLocalControlQuick">
+                <div>
+                  <div class="toggle-title" data-i18n="settings.allowControlTitle">允许远程键鼠控制本机电脑</div>
+                  <div class="toggle-hint" data-i18n="settings.allowControlHint">默认关闭 · 仅本机电脑浏览器可修改此安全开关</div>
+                </div>
+                <input id="toggleLocalControlQuick" type="checkbox" class="switch" />
+              </label>
+
+              <div id="controlRemoteNote" class="info-note hidden" data-i18n="control.remoteNote">
+                当前正通过其他设备远程访问控制台。出于安全保护，仅在本机电脑浏览器中可以开启或关闭本机键鼠反控权限。
+              </div>
+
+              <div class="emergency-box">
+                <div class="emergency-copy">
+                  <strong data-i18n="control.emergencyTitle">紧急安全断开</strong>
+                  <span data-i18n="control.emergencyDesc">遇到异常操作时，立刻关闭本机键鼠反控并断开当前所有连接。</span>
+                </div>
+                <button id="btnEmergencyStop" class="btn btn-danger btn-emergency" type="button" data-i18n="control.emergencyBtn">一键急停断开</button>
+              </div>
+            </section>
+
+            <!-- Card 2: Controllable Nearby Devices List -->
+            <section class="glass-card control-peers-card">
+              <div class="card-head">
+                <div class="card-head-left">
+                  <span class="card-icon-badge badge-lavender-soft" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="19" height="19" fill="none">
+                      <rect x="6.5" y="3.5" width="11" height="17" rx="3" stroke="currentColor" stroke-width="1.8" />
+                      <circle cx="12" cy="10" r="1.5" fill="currentColor" />
+                      <path d="M10.2 15.8H13.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                    </svg>
+                  </span>
+                  <div>
+                    <h3 data-i18n="control.peersTitle">操控附近设备</h3>
+                    <p class="card-sub" data-i18n="control.peersSub">点击「开始控制」自动切入投屏画面并开启远程反控</p>
+                  </div>
+                </div>
+                <span id="controlPeerCountBadge" class="badge badge-lavender">0</span>
+              </div>
+
+              <div id="controlPeersList" class="control-peers-list">
+                <div class="empty-state-box" data-i18n="control.peersSearching">正在搜索附近可控制的设备...</div>
+              </div>
+
+              <div class="control-peers-footer">
+                <button id="btnControlOpenModal" class="btn btn-soft btn-sm" type="button" data-i18n="control.manualBtn">手动输入地址连接</button>
+              </div>
+            </section>
+
+            <!-- Card 3: Quest 3 2D/3D Scope Note -->
+            <section class="glass-card settings-wide-card control-scope-card">
+              <div class="card-head">
+                <div class="card-head-left">
+                  <span class="card-icon-badge badge-mint-soft" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="19" height="19" fill="none">
+                      <rect x="3.5" y="7" width="17" height="10" rx="3.2" stroke="currentColor" stroke-width="1.8" />
+                      <path d="M9.5 17L11 14.5H13L14.5 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </span>
+                  <div>
+                    <h3 data-i18n="control.scopeTitle">反控适用范围提示（含 Quest 3 2D / 3D 说明）</h3>
+                    <p class="card-sub" data-i18n="control.scopeSub">清晰了解不同设备与应用形态的反控支持情况</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="scope-grid">
+                <div class="scope-box scope-ok">
+                  <div class="scope-title" data-i18n="control.scopeOkTitle">支持远程触控 / 键鼠反控</div>
+                  <p data-i18n="control.scopeOkDesc">Windows 电脑桌面（开启本机反控开关后）、Android 手机常规应用、Quest 3 的 2D 应用面板 / 浏览器 / 系统设置，以及返回、主页、音量和中文文字输入。</p>
+                </div>
+                <div class="scope-box scope-info">
+                  <div class="scope-title" data-i18n="control.scopeInfoTitle">仅支持高清投屏观看</div>
+                  <p data-i18n="control.scopeInfoDesc">Quest 3 沉浸式 3D VR 游戏受头显系统安全机制限制，无法接收外部虚拟触控事件；此时仍可流畅投屏观看画面并同步声音。</p>
+                </div>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <!-- ===================== TAB 5: SETTINGS (设置) ===================== -->
+        <section id="view-settings" class="view-pane scroll-view" aria-label="设置">
+          <header class="page-header">
+            <div class="page-header-copy">
+              <h2 class="page-title" data-i18n="settings.pageTitle">设置与设备信息</h2>
+              <p class="page-sub" data-i18n="settings.pageSub">管理设备名称、安全配对、日常偏好、信任设备与版本更新</p>
+            </div>
+            <div class="page-header-actions">
+              <div class="segmented-pill" role="radiogroup" aria-label="Language">
+                <button id="btnLangZh" class="seg-btn active" type="button" data-lang="zh">中文</button>
+                <button id="btnLangEn" class="seg-btn" type="button" data-lang="en">English</button>
+              </div>
+            </div>
+          </header>
+
+          <div class="settings-grid">
+            <!-- Card 1: Local Device Info, 6-Digit PIN & Local Remote Control Switch -->
+            <section class="glass-card">
+              <div class="card-head">
+                <div class="card-head-left">
+                  <span class="card-icon-badge badge-lavender-soft" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="19" height="19" fill="none">
+                      <rect x="3.5" y="4.5" width="17" height="11.5" rx="2.2" stroke="currentColor" stroke-width="1.8" />
+                      <path d="M8.5 19.5H15.5M12 16V19.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                    </svg>
+                  </span>
+                  <div>
+                    <h3 data-i18n="settings.localServiceTitle">本机星链投屏服务</h3>
+                    <p class="card-sub" data-i18n="settings.localServiceSub">纯局域网直连 · 数据不经公网</p>
+                  </div>
+                </div>
+                <span id="localBadge" class="badge badge-pc">PC</span>
+              </div>
+
+              <div class="kv-list">
+                <div class="kv-row">
+                  <span data-i18n="settings.deviceNameLabel">设备名称</span>
+                  <strong id="localName" data-i18n="common.loading">加载中...</strong>
+                </div>
+                <div class="kv-row">
+                  <span data-i18n="settings.lanUrlLabel">局域网访问地址</span>
+                  <div class="kv-copy-wrap">
+                    <code id="localAddr">--</code>
+                    <button id="btnCopyLocalUrl" class="btn btn-xs btn-soft" type="button" data-i18n="common.copyUrl">复制地址</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Local-only Control Switch & Unified Add Device Button (no scattered inline PIN) -->
+              <div id="localAdminBox" class="local-admin hidden">
+                <div class="settings-add-device-row">
+                  <button id="btnSettingsAddDevice" class="btn btn-soft btn-sm btn-full" type="button" data-i18n="settings.openAddDevice">添加设备 / 附近互联</button>
+                </div>
+
+                <label class="toggle-card" for="toggleLocalControl">
+                  <div>
+                    <div class="toggle-title" data-i18n="settings.allowControlTitle">允许远程键鼠控制本机电脑</div>
+                    <div class="toggle-hint" data-i18n="settings.allowControlHint">默认关闭 · 仅本机电脑浏览器可修改此安全开关</div>
+                  </div>
+                  <input id="toggleLocalControl" type="checkbox" class="switch" />
+                </label>
+              </div>
+
+              <div id="remoteAccessNote" class="info-note hidden" data-i18n="settings.remoteAccessNote">
+                当前正通过其他设备访问控制台。出于安全保护，本机 6 位配对码与本机管理设置仅在本机电脑浏览器可见与修改。
+              </div>
+            </section>
+
+            <!-- Card 2: Everyday Preferences (设备名、画质、自动重连、托盘驻留、开机自启) -->
+            <section id="cardPreferences" class="glass-card">
+              <div class="card-head">
+                <div class="card-head-left">
+                  <span class="card-icon-badge badge-blue-soft" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="19" height="19" fill="none">
+                      <path d="M4 7H14M18 7H20M4 12H8M12 12H20M4 17H15M19 17H20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                      <circle cx="16" cy="7" r="2" stroke="currentColor" stroke-width="1.8" />
+                      <circle cx="10" cy="12" r="2" stroke="currentColor" stroke-width="1.8" />
+                      <circle cx="17" cy="17" r="2" stroke="currentColor" stroke-width="1.8" />
+                    </svg>
+                  </span>
+                  <div>
+                    <h3 data-i18n="settings.prefTitle">基本偏好</h3>
+                    <p class="card-sub" data-i18n="settings.prefSub">自定义可见设备名、自动重连、托盘驻留与开机自启</p>
+                  </div>
+                </div>
+              </div>
+
+              <div id="prefLocalControls" class="stack-form hidden">
+                <div class="pref-two-col">
+                  <div class="pref-field">
+                    <label class="field-label" for="prefDeviceName" data-i18n="settings.prefDeviceName">可见设备名称</label>
+                    <input id="prefDeviceName" type="text" maxlength="64" placeholder="例如：客厅主机 PC" data-i18n-placeholder="settings.prefDeviceNamePh" autocomplete="off" />
+                  </div>
+                  <div class="pref-field">
+                    <label class="field-label" for="prefQuality" data-i18n="settings.prefQuality">默认画质偏好</label>
+                    <select id="prefQuality" class="select-input">
+                      <option value="720P_30" data-i18n="quality.720p30">流畅 (720p 30帧)</option>
+                      <option value="1080P_30" data-i18n="quality.1080p30">高清 (1080p 30帧)</option>
+                      <option value="1080P_60" data-i18n="quality.1080p60">超清 (1080p 60帧)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="pref-field">
+                  <label class="field-label" for="prefDownloadsDir" data-i18n="settings.prefDownloadsDir">接收文件保存目录</label>
+                  <input id="prefDownloadsDir" type="text" placeholder="留空使用默认 Downloads/QuestLinkCast-Downloads 目录" data-i18n-placeholder="settings.prefDownloadsDirPh" autocomplete="off" />
+                </div>
+
+                <label class="toggle-card toggle-card-compact" for="prefAutoReconnect">
+                  <div>
+                    <div class="toggle-title" data-i18n="settings.prefAutoReconnect">断线自动重连</div>
+                    <div class="toggle-hint" data-i18n="settings.prefAutoReconnectHint">Wi-Fi 抖动时自动尝试恢复连接</div>
+                  </div>
+                  <input id="prefAutoReconnect" type="checkbox" class="switch switch-sm" />
+                </label>
+
+                <label class="toggle-card toggle-card-compact" for="prefBackgroundResident">
+                  <div>
+                    <div class="toggle-title" data-i18n="settings.prefTray">系统托盘驻留</div>
+                    <div class="toggle-hint" data-i18n="settings.prefTrayHint">关闭浏览器窗口后服务仍在托盘后台运行</div>
+                  </div>
+                  <input id="prefBackgroundResident" type="checkbox" class="switch switch-sm" />
+                </label>
+
+                <label class="toggle-card toggle-card-compact" for="prefAutoStart">
+                  <div>
+                    <div class="toggle-title" data-i18n="settings.prefAutoStart">Windows 开机自启</div>
+                    <div class="toggle-hint" data-i18n="settings.prefAutoStartHint">登录 Windows 时自动静默启动星链投屏</div>
+                  </div>
+                  <input id="prefAutoStart" type="checkbox" class="switch switch-sm" />
+                </label>
+
+                <button id="btnSavePreferences" class="btn btn-primary btn-full" type="button" data-i18n="settings.savePrefs">保存偏好设置</button>
+              </div>
+
+              <div id="prefRemoteNote" class="info-note" data-i18n="settings.prefRemoteOnly">
+                仅在本机电脑控制台可编辑持久化偏好设置；右上角语言切换可随时生效。
+              </div>
+            </section>
+
+            <!-- Card 3: Trusted & Paired Device Management -->
+            <section id="cardTrustedDevices" class="glass-card settings-wide-card">
+              <div class="card-head">
+                <div class="card-head-left">
+                  <span class="card-icon-badge badge-mint-soft" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="19" height="19" fill="none">
+                      <rect x="5" y="11" width="14" height="9" rx="2.2" stroke="currentColor" stroke-width="1.8" />
+                      <path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                    </svg>
+                  </span>
+                  <div>
+                    <h3 data-i18n="settings.trustedTitle">已配对与信任设备</h3>
+                    <p class="card-sub" data-i18n="settings.trustedSub">重命名或取消信任已配对设备，或立即吊销当前活跃会话</p>
+                  </div>
+                </div>
+                <span id="trustedDevicesCountBadge" class="badge badge-lavender">0</span>
+              </div>
+
+              <div id="trustedDevicesAdminWrap" class="trusted-admin-grid hidden">
+                <div class="sessions-box">
+                  <div class="sessions-head">
+                    <div class="sessions-head-title">
+                      <span data-i18n="settings.trustedListTitle">信任设备列表</span>
+                    </div>
+                    <div class="sessions-head-actions">
+                      <button id="btnRefreshTrustedDevices" class="btn btn-xs btn-soft" type="button" data-i18n="common.refresh">刷新</button>
+                    </div>
+                  </div>
+                  <div id="trustedDevicesList" class="sessions-list">
+                    <div class="empty-hint" data-i18n="settings.noTrusted">暂无已信任设备</div>
+                  </div>
+                </div>
+
+                <div class="sessions-box">
+                  <div class="sessions-head">
+                    <div class="sessions-head-title">
+                      <span data-i18n="settings.sessionsTitle">当前活跃会话</span>
+                      <span id="sessionsCountBadge" class="badge badge-lavender">0</span>
+                    </div>
+                    <div class="sessions-head-actions">
+                      <button id="btnRefreshSessions" class="btn btn-xs btn-soft" type="button" data-i18n="common.refresh">刷新</button>
+                      <button id="btnRevokeAllSessions" class="btn btn-xs btn-danger" type="button" data-i18n="settings.revokeAll">全部踢出</button>
+                    </div>
+                  </div>
+                  <div id="sessionsList" class="sessions-list">
+                    <div class="empty-hint" data-i18n="settings.noSessions">暂无活跃会话</div>
+                  </div>
+                </div>
+              </div>
+
+              <div id="trustedDevicesRemoteNote" class="info-note" data-i18n="settings.trustedRemoteNote">
+                信任设备与活跃会话管理仅在本机电脑浏览器中可用。
+              </div>
+            </section>
+
+            <!-- Card 4: Check Update, Local Log Export & About -->
+            <section id="cardAboutUpdate" class="glass-card settings-wide-card">
+              <div class="card-head">
+                <div class="card-head-left">
+                  <span class="card-icon-badge badge-mint-soft" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="19" height="19" fill="none">
+                      <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8" />
+                      <path d="M12 10.5V16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                      <circle cx="12" cy="7.5" r="1" fill="currentColor" />
+                    </svg>
+                  </span>
+                  <div>
+                    <h3 data-i18n="settings.aboutTitle">检查更新、本地日志与关于</h3>
+                    <p class="card-sub" data-i18n="settings.aboutSub">版本信息、更新检查、脱敏诊断日志导出、MIT 开源许可与隐私说明</p>
+                  </div>
+                </div>
+                <span id="aboutBuildBadge" class="badge badge-lavender">v1.0.0</span>
+              </div>
+
+              <div class="about-top-grid">
+                <div class="kv-row">
+                  <span data-i18n="settings.versionLabel">当前版本与构建号</span>
+                  <strong id="aboutVersionText">v1.0.0 (Build 100 · dev)</strong>
+                </div>
+                <div class="about-quick-actions">
+                  <button id="btnCheckUpdate" class="btn btn-primary btn-sm" type="button">
+                    <svg class="icon-inline" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="M20 12a8 8 0 1 1-2.34-5.66L20 8.5M20 4v4.5h-4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                    <span data-i18n="settings.checkUpdate">检查更新</span>
+                  </button>
+                  <button id="btnExportLogs" class="btn btn-soft btn-sm" type="button">
+                    <svg class="icon-inline" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="M12 4.5V14.5M12 14.5L8 10.5M12 14.5L16 10.5M5 18.5H19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                    <span data-i18n="settings.exportLogs">一键导出本地日志</span>
+                  </button>
+                  <button id="btnReopenOnboarding" class="btn btn-soft btn-sm" type="button">
+                    <svg class="icon-inline" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8" />
+                      <path d="M14.8 9.2L13.2 13.2L9.2 14.8L10.8 10.8L14.8 9.2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+                    </svg>
+                    <span data-i18n="settings.reopenGuide">查看使用引导</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Rich Desktop Update Result Box (Release Notes + Download + SHA-256 Copy) -->
+              <div id="updateResultBox" class="update-result-box hidden">
+                <div class="update-result-head">
+                  <strong id="updateStatusTitle" data-i18n="update.doneTitle">检查完成</strong>
+                  <button id="btnDownloadUpdate" class="btn btn-primary btn-xs hidden" type="button">
+                    <svg class="icon-inline" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="M12 4.5V14.5M12 14.5L8 10.5M12 14.5L16 10.5M5 18.5H19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                    <span data-i18n="settings.downloadUpdate">下载新版本</span>
+                  </button>
+                </div>
+                <p id="updateStatusDesc" class="update-status-desc"></p>
+                <p id="updateReleaseNotes" class="update-release-notes hidden"></p>
+                <div id="updateSha256Wrap" class="update-sha-wrap hidden">
+                  <div class="update-sha-left">
+                    <span>SHA-256:</span>
+                    <code id="updateSha256Code">--</code>
+                  </div>
+                  <button id="btnCopyUpdateSha256" class="btn btn-soft btn-xs" type="button" data-i18n="settings.copySha256">复制 SHA-256</button>
+                </div>
+              </div>
+
+              <!-- Collapsible About Accordions: MIT License, Privacy, Feedback -->
+              <div class="faq-list">
+                <details class="faq-item">
+                  <summary>
+                    <span class="summary-label">
+                      <svg class="icon-inline" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M7 4.5H14.5L18.5 8.5V19.5H7V4.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                        <path d="M14 4.5V9H18.5M9.5 13H15.5M9.5 16H13.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                      </svg>
+                      <span data-i18n="settings.ossTitle">开源许可（MIT）与第三方声明</span>
+                    </span>
+                  </summary>
+                  <div id="aboutNoticesList" class="faq-body">
+                    QuestLinkCast 采用 MIT 开源许可；Desktop Agent 采用 100% 纯 Go 标准库（BSD-3-Clause），零第三方 Go 依赖；Web 控制台采用零框架原生 HTML/CSS/JS。
+                  </div>
+                </details>
+                <details class="faq-item">
+                  <summary>
+                    <span class="summary-label">
+                      <svg class="icon-inline" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M12 3.5L19 6.5V12C19 16.4 16 19.6 12 20.8C8 19.6 5 16.4 5 12V6.5L12 3.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                      </svg>
+                      <span data-i18n="settings.privacyTitle">隐私政策与数据安全说明</span>
+                    </span>
+                  </summary>
+                  <div id="aboutPrivacyText" class="faq-body">
+                    星链投屏所有画面流、音频、剪贴板与文件快传均仅在本地局域网点对点直连传输，不上传任何用户数据至云端。
+                  </div>
+                </details>
+                <details class="faq-item">
+                  <summary>
+                    <span class="summary-label">
+                      <svg class="icon-inline" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M5 6.5H19V16.5H9.5L5 20V6.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                      </svg>
+                      <span data-i18n="settings.feedbackTitle">问题反馈与支持</span>
+                    </span>
+                  </summary>
+                  <div id="aboutFeedbackList" class="faq-body" data-i18n="settings.feedbackDefault">
+                    导出本地日志后发给开发者
+                  </div>
+                </details>
+              </div>
+            </section>
+
+            <!-- Card 5: Collapsed Advanced Settings Accordion (ALL Technical Controls & Diagnostics) -->
+            <section class="glass-card settings-wide-card">
+              <details class="faq-item accordion advanced-details">
+                <summary>
+                  <span class="summary-label">
+                    <svg class="icon-inline" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8" />
+                      <path d="M19.4 15A1.65 1.65 0 0 0 19.73 16.82L19.79 16.88A2 2 0 1 1 16.96 19.71L16.9 19.65A1.65 1.65 0 0 0 15.08 19.32A1.65 1.65 0 0 0 14.08 20.83V21A2 2 0 1 1 10.08 21V20.91A1.65 1.65 0 0 0 9 19.4A1.65 1.65 0 0 0 7.18 19.73L7.12 19.79A2 2 0 1 1 4.29 16.96L4.35 16.9A1.65 1.65 0 0 0 4.68 15.08A1.65 1.65 0 0 0 3.17 14.08H3A2 2 0 1 1 3 10.08H3.09A1.65 1.65 0 0 0 4.6 9A1.65 1.65 0 0 0 4.27 7.18L4.21 7.12A2 2 0 1 1 7.04 4.29L7.1 4.35A1.65 1.65 0 0 0 8.92 4.68H9A1.65 1.65 0 0 0 10 3.17V3A2 2 0 1 1 14 3V3.09A1.65 1.65 0 0 0 15 4.6A1.65 1.65 0 0 0 16.82 4.27L16.88 4.21A2 2 0 1 1 19.71 7.04L19.65 7.1A1.65 1.65 0 0 0 19.32 8.92V9A1.65 1.65 0 0 0 20.83 10H21A2 2 0 1 1 21 14H20.91A1.65 1.65 0 0 0 19.4 15Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                    <span data-i18n="settings.advSummary">高级设置（编码偏好、更新源、防火墙命令与技术参数）</span>
+                  </span>
+                </summary>
+                <div class="faq-body advanced-body">
+                  <!-- Advanced 1: Codec Preference & Update Manifest URL -->
+                  <div id="advLocalPrefsWrap" class="adv-section hidden">
+                    <div class="adv-section-title" data-i18n="settings.advCodecUpdateTitle">编码偏好与更新源配置</div>
+                    <div class="pref-two-col">
+                      <div class="pref-field">
+                        <label class="field-label" for="prefCodec" data-i18n="settings.prefCodec">编码偏好（H.264 / JPEG）</label>
+                        <select id="prefCodec" class="select-input">
+                          <option value="H264" data-i18n="codec.h264">H.264 极速硬件加速</option>
+                          <option value="JPEG" data-i18n="codec.jpeg">JPEG 兼容模式</option>
+                        </select>
+                      </div>
+                      <div id="updateUrlRow" class="pref-field">
+                        <label class="field-label" for="prefUpdateUrl" data-i18n="settings.updateUrlLabel">更新源 Manifest URL（仅支持 HTTPS）</label>
+                        <input id="prefUpdateUrl" type="url" placeholder="https://example.com/questcast/version.json" autocomplete="off" />
+                      </div>
+                    </div>
+                    <div class="btn-row">
+                      <button id="btnSaveAdvancedPrefs" class="btn btn-primary btn-sm" type="button" data-i18n="settings.saveAdvancedPrefs">保存高级配置</button>
+                    </div>
+                  </div>
+
+                  <!-- Advanced 2: Windows Firewall Quick-Copy Box -->
+                  <div class="adv-section">
+                    <div class="firewall-card">
+                      <div class="firewall-card-head">
+                        <div>
+                          <strong data-i18n="settings.fwTitle">Windows 防火墙快速放行命令（管理员 PowerShell / CMD）</strong>
+                          <p class="card-sub" data-i18n="settings.fwSub">若其他设备搜索不到本机，复制以下命令在管理员终端执行以放行专用网络端口</p>
+                        </div>
+                        <button id="btnCopyFirewallCmd" class="btn btn-xs btn-soft" type="button" data-i18n="settings.fwCopy">复制命令</button>
+                      </div>
+                      <pre id="settingsFirewallCmd" class="code-block-box">netsh advfirewall firewall add rule name="QuestLinkCast TCP 18765" dir=in action=allow protocol=TCP localport=18765 profile=private
+netsh advfirewall firewall add rule name="QuestLinkCast UDP 18766" dir=in action=allow protocol=UDP localport=18766 profile=private</pre>
+                    </div>
+                  </div>
+
+                  <!-- Advanced 3: Manual Direct Connect -->
+                  <div class="adv-section">
+                    <div class="adv-section-title" data-i18n="settings.manualTitle">手动连接远端设备</div>
+                    <p class="card-sub" data-i18n="settings.manualSub">未自动搜索到设备时，输入对方显示的局域网地址直连</p>
+                    <div class="stack-form">
+                      <label class="field-label" for="settingsManualHost" data-i18n="settings.manualHostLabel">设备局域网地址</label>
+                      <div class="input-row">
+                        <input id="settingsManualHost" type="text" placeholder="例如 192.168.1.50:18765" data-i18n-placeholder="common.manualHostPh" autocomplete="off" />
+                        <button id="btnSettingsManualConnect" class="btn btn-primary btn-sm" type="button" data-i18n="common.connectNow">立即连接</button>
+                      </div>
+                      <div class="btn-row">
+                        <button id="btnSettingsConnectHub" class="btn btn-soft btn-sm flex-1" type="button" data-i18n="common.connectLocal">连接本机服务</button>
+                        <button id="btnSettingsOpenDevices" class="btn btn-soft btn-sm flex-1" type="button" data-i18n="common.viewNearby">查看附近设备</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Advanced 4: ABR / Ports / Protocol Technical Parameters & Capabilities -->
+                  <div class="adv-section">
+                    <div class="adv-section-title" data-i18n="settings.advTechTitle">ABR、端口与协议技术参数</div>
+                    <div class="adv-kv-grid">
+                      <div class="kv-row">
+                        <span data-i18n="adv.httpPort">HTTP / WS 服务端口</span>
+                        <code id="advHttpPort">18765</code>
+                      </div>
+                      <div class="kv-row">
+                        <span data-i18n="adv.discPort">局域网发现端口</span>
+                        <code>UDP 18766</code>
+                      </div>
+                      <div class="kv-row">
+                        <span data-i18n="adv.protocol">流媒体封装协议</span>
+                        <code>QCF1 v1.1</code>
+                      </div>
+                      <div class="kv-row">
+                        <span data-i18n="adv.audioFormat">音频编码格式</span>
+                        <code>48kHz PCM_S16LE</code>
+                      </div>
+                      <div class="kv-row">
+                        <span data-i18n="adv.videoCodec">当前视频解码</span>
+                        <code id="advCodec">--</code>
+                      </div>
+                      <div class="kv-row">
+                        <span data-i18n="adv.telemetry">当前分辨率 / 帧率 / ABR 码率</span>
+                        <code><span id="advRes">0×0</span> · <span id="advFps">0 FPS</span> · <span id="advBitrate">-- Mbps</span></code>
+                      </div>
+                    </div>
+
+                    <div class="cap-grid">
+                      <div class="cap-item">
+                        <span class="cap-label" data-i18n="adv.capWebCodecs">WebCodecs H.264 硬件解码</span>
+                        <span id="capWebCodecs" class="badge badge-muted" data-i18n="adv.detecting">检测中</span>
+                      </div>
+                      <div class="cap-item">
+                        <span class="cap-label" data-i18n="adv.capDisplayMedia">浏览器屏幕共享（getDisplayMedia）</span>
+                        <span id="capDisplayMedia" class="badge badge-muted" data-i18n="adv.detecting">检测中</span>
+                      </div>
+                      <div class="cap-item">
+                        <span class="cap-label" data-i18n="adv.capClipboard">系统剪贴板 API</span>
+                        <span id="capClipboard" class="badge badge-muted" data-i18n="adv.detecting">检测中</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Advanced 5: FAQ & Troubleshooting -->
+                  <div class="adv-section">
+                    <div class="adv-section-title" data-i18n="settings.faqTitle">常见问题与使用指南</div>
+                    <div class="faq-list">
+                      <details class="faq-item">
+                        <summary data-i18n="faq.q1">Quest 3 玩 3D 游戏时为什么无法远程反控？</summary>
+                        <div class="faq-body" data-i18n="faq.a1">
+                          Quest 3 运行 2D 应用面板、系统设置和网页浏览器时，支持通过星链投屏进行触控点击与远程文字输入。进入全沉浸 3D VR 游戏后，头显系统会隔离外部平面触控输入以确保 VR 交互安全，此时仍可保持高清低延迟投屏观看。
+                        </div>
+                      </details>
+
+                      <details class="faq-item">
+                        <summary data-i18n="faq.q2">搜索不到附近设备怎么办？</summary>
+                        <div class="faq-body" data-i18n="faq.a2">
+                          请依次检查：① 所有设备已连接同一台 Wi-Fi 路由器（建议 5GHz 频段且关闭路由器「AP 隔离」）；② 电脑 Windows 防火墙已放行星链投屏通过专用网络；③ 若处于跨网段环境，可直接在上方「手动连接远端设备」中输入对方的局域网地址连接。
+                        </div>
+                      </details>
+
+                      <details class="faq-item">
+                        <summary data-i18n="faq.q3">电视或 Quest 3 如何免安装软件直接观看电脑投屏？</summary>
+                        <div class="faq-body" data-i18n="faq.a3">
+                          只需 3 步：① 在电脑上打开星链投屏并点击首页「一键投屏」共享画面；② 打开智能电视或 Quest 3 自带浏览器，扫描「投屏」页二维码或输入上方局域网访问地址；③ 页面加载后点击「连接本机服务」即可免安装实时观看。
+                        </div>
+                      </details>
+                    </div>
+                  </div>
+                </div>
+              </details>
+            </section>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Mobile Fixed Frosted Bottom Tab Bar (<= 768px only) -->
+  <nav class="mobile-tabbar" role="tablist" aria-label="底部导航">
+    <button class="mobile-tab-item active" data-tab="home" role="tab" aria-selected="true" type="button">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
+        <path class="icon-fill-able" d="M4.5 10.6L12 4.5L19.5 10.6V18.5C19.5 19.3 18.8 20 18 20H14.5V14.8C14.5 14.2 14.1 13.8 13.5 13.8H10.5C9.9 13.8 9.5 14.2 9.5 14.8V20H6C5.2 20 4.5 19.3 4.5 18.5V10.6Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+      </svg>
+      <span data-i18n="nav.homeShort">首页</span>
+    </button>
+    <button class="mobile-tab-item" data-tab="cast" role="tab" aria-selected="false" type="button">
+      <span class="mobile-tab-icon-wrap">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
+          <rect x="3.5" y="4.5" width="17" height="12" rx="2.6" stroke="currentColor" stroke-width="1.8" />
+          <path d="M9 19.5H15M12 16.5V19.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+        </svg>
+        <span id="mobileLiveBadge" class="mobile-live-dot hidden"></span>
+      </span>
+      <span data-i18n="nav.castShort">投屏</span>
+    </button>
+    <button class="mobile-tab-item" data-tab="handoff" role="tab" aria-selected="false" type="button">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
+        <rect x="4" y="4" width="6.5" height="6.5" rx="2" stroke="currentColor" stroke-width="1.8" />
+        <rect x="13.5" y="4" width="6.5" height="6.5" rx="2" stroke="currentColor" stroke-width="1.8" />
+        <rect x="4" y="13.5" width="6.5" height="6.5" rx="2" stroke="currentColor" stroke-width="1.8" />
+        <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2" stroke="currentColor" stroke-width="1.8" />
+      </svg>
+      <span data-i18n="nav.handoffShort">流转</span>
+    </button>
+    <button class="mobile-tab-item" data-tab="control" role="tab" aria-selected="false" type="button">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
+        <rect x="6.5" y="3.5" width="11" height="17" rx="3" stroke="currentColor" stroke-width="1.8" />
+        <circle cx="12" cy="10" r="1.5" fill="currentColor" />
+        <path d="M10.2 15.8H13.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+      </svg>
+      <span data-i18n="nav.controlShort">控制</span>
+    </button>
+    <button class="mobile-tab-item" data-tab="settings" role="tab" aria-selected="false" type="button">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8" />
+        <path d="M19.4 15A1.65 1.65 0 0 0 19.73 16.82L19.79 16.88A2 2 0 1 1 16.96 19.71L16.9 19.65A1.65 1.65 0 0 0 15.08 19.32A1.65 1.65 0 0 0 14.08 20.83V21A2 2 0 1 1 10.08 21V20.91A1.65 1.65 0 0 0 9 19.4A1.65 1.65 0 0 0 7.18 19.73L7.12 19.79A2 2 0 1 1 4.29 16.96L4.35 16.9A1.65 1.65 0 0 0 4.68 15.08A1.65 1.65 0 0 0 3.17 14.08H3A2 2 0 1 1 3 10.08H3.09A1.65 1.65 0 0 0 4.6 9A1.65 1.65 0 0 0 4.27 7.18L4.21 7.12A2 2 0 1 1 7.04 4.29L7.1 4.35A1.65 1.65 0 0 0 8.92 4.68H9A1.65 1.65 0 0 0 10 3.17V3A2 2 0 1 1 14 3V3.09A1.65 1.65 0 0 0 15 4.6A1.65 1.65 0 0 0 16.82 4.27L16.88 4.21A2 2 0 1 1 19.71 7.04L19.65 7.1A1.65 1.65 0 0 0 19.32 8.92V9A1.65 1.65 0 0 0 20.83 10H21A2 2 0 1 1 21 14H20.91A1.65 1.65 0 0 0 19.4 15Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <span data-i18n="nav.settingsShort">设置</span>
+    </button>
+  </nav>
+
+  <!-- ===================== UNIFIED MODAL: 添加设备 ===================== -->
+  <div id="deviceModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="deviceModalTitle">
+    <div class="modal-sheet modal-sheet-wide">
+      <div class="modal-header">
+        <div>
+          <h3 id="deviceModalTitle" data-i18n="modal.addDeviceTitle">添加设备</h3>
+          <p class="modal-sub" data-i18n="modal.addDeviceSub">自动发现同一局域网设备，点击即连，对方点一次「允许并记住」双方永久互信</p>
+        </div>
+        <div class="modal-header-actions">
+          <button id="btnCloseDeviceModal" class="btn-icon-close" type="button" aria-label="Close">×</button>
+        </div>
+      </div>
+
+      <div class="modal-body">
+        <!-- PRIMARY VIEW (TOP): Auto-discovered Nearby LAN Devices -->
+        <div class="modal-section">
+          <div class="modal-section-title">
+            <span data-i18n="modal.nearbyOnline">附近在线设备</span>
+            <div class="modal-section-right">
+              <span id="modalPeerCount" class="badge badge-lavender">0 台</span>
+              <button id="btnRefreshPeers" class="btn btn-xs btn-soft" type="button" data-i18n="common.refresh">刷新</button>
+            </div>
+          </div>
+
+          <div id="modalInitiateStatus" class="initiate-status-bar hidden" role="status" aria-live="polite">
+            <span class="initiate-spinner" aria-hidden="true"></span>
+            <span id="modalInitiateStatusText">正在等待对方点击「允许并记住」...</span>
+          </div>
+
+          <div id="peersList" class="peers-list peers-list-primary">
+            <div class="empty-hint" data-i18n="common.searchingPeers">正在搜索附近设备...</div>
+          </div>
+        </div>
+
+        <!-- Quick Local Service Connect -->
+        <button id="btnConnectLocalHub" class="hub-quick-btn" type="button">
+          <span class="hub-quick-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
+              <path d="M13 3.5L5.5 13H12L11 20.5L18.5 11H12L13 3.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+            </svg>
+          </span>
+          <span class="hub-quick-copy">
+            <strong data-i18n="modal.connectLocalTitle">连接本机服务观看 / 协作</strong>
+            <small id="modalConnectLocalAddr" data-i18n="modal.connectLocalSub">当前控制台所在设备</small>
+          </span>
+          <span class="hub-quick-arrow">›</span>
+        </button>
+
+        <!-- COLLAPSIBLE FALLBACK (CLOSED BY DEFAULT) -->
+        <details id="fallbackPairDetails" class="faq-item fallback-pair-details">
+          <summary data-i18n="modal.fallbackSummary">找不到设备或对方无法确认？</summary>
+          <div class="faq-body fallback-pair-body">
+            <!-- Local Fallback PIN & QR -->
+            <div id="modalHostPinCard" class="pin-card hidden">
+              <div>
+                <div id="modalLocalPinLabel" class="pin-label">这是本机的配对码，请在对方设备的备用配对中输入</div>
+                <div id="modalLocalPinValue" class="pin-digits">------</div>
+              </div>
+              <button id="btnModalRefreshPin" class="btn btn-soft btn-sm" type="button">
+                <svg class="icon-inline" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M20 12a8 8 0 1 1-2.34-5.66L20 8.5M20 4v4.5h-4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span data-i18n="settings.refreshPin">刷新配对码</span>
+              </button>
+            </div>
+
+            <div id="modalHostRemoteNote" class="info-note hidden" data-i18n="settings.remoteAccessNote">
+              当前正通过其他设备访问控制台。出于安全保护，本机 6 位配对码仅在本机电脑浏览器可见。
+            </div>
+
+            <div class="modal-qr-row">
+              <div id="modalQrBox" class="qr-svg-box qr-svg-box-sm" aria-label="LAN QR Code"></div>
+              <div class="modal-qr-info">
+                <strong data-i18n="modal.qrTitle">扫码或输入下方地址快速访问</strong>
+                <p class="modal-hint" data-i18n="modal.qrHint">手机或 Quest 3 浏览器访问下方地址，即可免安装使用或进行备用配对。</p>
+                <div class="empty-url-box">
+                  <code id="modalLocalHubAddr">http://127.0.0.1:18765</code>
+                  <button id="btnModalCopyUrl" class="btn btn-xs btn-soft" type="button" data-i18n="common.copyUrl">复制地址</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Manual IP + Optional 6-digit PIN Form -->
+            <div class="modal-section modal-pair-section">
+              <div class="modal-section-title">
+                <span data-i18n="modal.connectFormTitle">手动输入对方 IP 连接</span>
+                <span id="modalAuthBadge" class="badge badge-muted" data-i18n="auth.unpaired">未配对</span>
+              </div>
+              <form id="pairForm" class="stack-form">
+                <input id="manualHost" type="text" placeholder="对方 IP，例如 192.168.1.50:18765" data-i18n-placeholder="modal.manualIpPlaceholder" autocomplete="off" />
+                <div class="input-row">
+                  <input id="pinInput" type="text" maxlength="6" inputmode="numeric" placeholder="对方 6 位配对码（留空将向对方弹窗请求确认）" data-i18n-placeholder="modal.optionalPinPlaceholder" autocomplete="off" />
+                  <button id="btnFallbackInitiate" type="submit" class="btn btn-primary btn-sm" data-i18n="modal.initiateConnect">发起连接</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== PROMINENT INCOMING PAIR APPROVAL MODAL ===================== -->
+  <div id="incomingPairModal" class="modal-backdrop incoming-pair-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="incomingPairTitle">
+    <div class="modal-sheet incoming-pair-sheet">
+      <div class="modal-header incoming-pair-header">
+        <div>
+          <div class="incoming-pair-badge-row">
+            <span id="incomingPairTypeBadge" class="badge badge-phone">手机</span>
+            <span id="incomingPairModeBadge" class="badge badge-lavender">一键连接</span>
+          </div>
+          <h3 id="incomingPairTitle">「设备」请求连接，允许？</h3>
+        </div>
+      </div>
+      <div class="modal-body incoming-pair-body">
+        <div class="incoming-pair-meta-box">
+          <div class="kv-row">
+            <span data-i18n="incoming.deviceName">请求设备</span>
+            <strong id="incomingPairName">--</strong>
+          </div>
+          <div class="kv-row">
+            <span data-i18n="incoming.sourceIp">局域网地址</span>
+            <code id="incomingPairIp">--</code>
+          </div>
+          <div class="kv-row">
+            <span data-i18n="incoming.fingerprint">安全核验码</span>
+            <code id="incomingPairFp">----</code>
+          </div>
+        </div>
+        <p id="incomingPairDesc" class="incoming-pair-desc" data-i18n="incoming.desc">
+          允许一次后，双方将永久互相记住，后续连接与投屏无需再次确认，也可随时在设置中取消信任。
+        </p>
+        <div id="incomingPairQueueHint" class="incoming-pair-queue-hint hidden"></div>
+        <div class="incoming-pair-actions">
+          <button id="btnIncomingApproveRemember" class="btn btn-primary btn-full" type="button" data-i18n="incoming.allowRemember">允许并记住</button>
+          <div class="incoming-pair-sub-actions">
+            <button id="btnIncomingApproveViewOnly" class="btn btn-soft flex-1" type="button" data-i18n="incoming.allowViewOnly">仅允许观看</button>
+            <button id="btnIncomingDeny" class="btn btn-danger flex-1" type="button" data-i18n="incoming.deny">拒绝</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL: 首次启动使用引导 ===================== -->
+  <div id="onboardingModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="onboardingModalTitle">
+    <div class="modal-sheet modal-sheet-wide">
+      <div class="modal-header">
+        <div>
+          <h3 id="onboardingModalTitle" data-i18n="guide.title">欢迎使用星链投屏 · 快速上手指南</h3>
+          <p class="modal-sub" data-i18n="guide.sub">首次启动 4 项关键提示，助你一分钟开启局域网超低延迟互联</p>
+        </div>
+        <button id="btnCloseOnboarding" class="btn-icon-close" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="onboarding-steps">
+          <div class="onboarding-step">
+            <span class="onboarding-num">1</span>
+            <div>
+              <strong data-i18n="guide.step1Title">同一局域网 Wi-Fi（推荐 5GHz）</strong>
+              <p data-i18n="guide.step1Desc">请确保电脑、手机、智能电视与 Quest 3 连接在同一台路由器下，并关闭路由器的「AP 隔离」功能；所有数据仅走本地局域网，不经过公网。</p>
+            </div>
+          </div>
+          <div class="onboarding-step">
+            <span class="onboarding-num">2</span>
+            <div>
+              <strong data-i18n="guide.step2Title">点一下设备 + 对方允许即可长期互信</strong>
+              <p data-i18n="guide.step2Desc">在「添加设备」中点击附近设备，对方点一次「允许并记住」即建立双向长期信任，无需重复输入配对码；本机键鼠反控默认关闭，可按需开启或一键急停。</p>
+            </div>
+          </div>
+          <div class="onboarding-step">
+            <span class="onboarding-num">3</span>
+            <div>
+              <strong data-i18n="guide.step3Title">Windows 防火墙快速放行</strong>
+              <p data-i18n="guide.step3Desc">若附近设备列表为空，可在管理员 PowerShell 中运行以下命令放行专用网络 TCP 18765 与 UDP 18766 端口：</p>
+              <div class="onboarding-fw-wrap">
+                <pre id="onboardingFirewallCmd" class="code-block-box">netsh advfirewall firewall add rule name="QuestLinkCast TCP 18765" dir=in action=allow protocol=TCP localport=18765 profile=private
+netsh advfirewall firewall add rule name="QuestLinkCast UDP 18766" dir=in action=allow protocol=UDP localport=18766 profile=private</pre>
+                <button id="btnCopyOnboardingFw" class="btn btn-xs btn-soft" type="button" data-i18n="settings.fwCopy">复制命令</button>
+              </div>
+            </div>
+          </div>
+          <div class="onboarding-step">
+            <span class="onboarding-num">4</span>
+            <div>
+              <strong data-i18n="guide.step4Title">Quest 3 3D 应用与 DRM 受保护内容边界</strong>
+              <p data-i18n="guide.step4Desc">Quest 3 2D 面板与浏览器支持完整触控反控；沉浸式 3D VR 游戏及受系统 DRM 保护的视频受平台安全机制限制，仅支持投屏观看或按系统策略显示。</p>
+            </div>
+          </div>
+        </div>
+        <div class="onboarding-footer">
+          <button id="btnCompleteOnboarding" class="btn btn-primary btn-full" type="button" data-i18n="guide.doneBtn">我知道了，开始使用</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== LOCAL PAIRING APPROVAL BANNER ===================== -->
+  <div id="pairApprovalStack" class="pair-approval-stack hidden" role="region" aria-live="assertive" aria-label="新设备配对请求">
+    <div id="pairApprovalList" class="pair-approval-list"></div>
+  </div>
+
+  <!-- ===================== FLOATING LIVE FILE TRANSFER PROGRESS ===================== -->
+  <div id="globalTransferToast" class="global-transfer-toast hidden" role="status" aria-live="polite">
+    <div class="upload-progress-head">
+      <strong id="globalTransferTitle" class="upload-file-name">正在接收文件...</strong>
+      <span id="globalTransferMeta" class="upload-progress-meta">0%</span>
+    </div>
+    <div class="upload-progress-track">
+      <div id="globalTransferBar" class="upload-progress-fill"></div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

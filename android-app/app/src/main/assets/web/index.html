@@ -1,0 +1,4301 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>星链投屏 — 跨设备投屏与无缝流转</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2362E0E8'/%3E%3Cstop offset='50%25' stop-color='%234B7BFF'/%3E%3Cstop offset='100%25' stop-color='%237D5CFF'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M9.6 15.8C7.1 18.8 7.5 23.3 10.6 25.7L24.5 34.4C29.1 37.3 35.1 34 35.1 28.5V12.2C35.1 6.7 29.1 3.4 24.5 6.3L10.6 15Z' fill='url(%23g)'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg-hero: #EDF1FD;
+    --bg-mid: #F4F7FF;
+    --bg-end: #F8FAFF;
+    --bg-sidebar: #F6F8FE;
+    --divider: #E4E9F8;
+    --card-glass: rgba(255, 255, 255, 0.94);
+    --card-border: #E2E8F8;
+    --indigo: #4B63FA;
+    --indigo-soft: #E8EEFF;
+    --violet: #7C5CFF;
+    --mint: #18C19B;
+    --mint-soft: #E7FAF4;
+    --blue: #4F8BFF;
+    --green: #27D07D;
+    --green-dark: #12A36B;
+    --amber: #D97706;
+    --red: #EF4444;
+    --text-primary: #151B2C;
+    --text-nav: #3E475E;
+    --text-secondary: #5E6882;
+    --text-muted: #7B86A0;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    height: 100%;
+    margin: 0;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    background: linear-gradient(180deg, var(--bg-hero) 0%, var(--bg-mid) 48%, var(--bg-end) 100%);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ==================== UNIVERSAL TV REMOTE FOCUS RING ==================== */
+  :focus-visible,
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  summary:focus-visible,
+  [tabindex="0"]:focus-visible,
+  .nav-item:focus-visible,
+  .bento-card:focus-visible,
+  .peer-item:focus-visible,
+  .app-chip:focus-visible,
+  .status-pill:focus-visible,
+  .mobile-tab:focus-visible,
+  .switch-control:focus-within,
+  .dropzone:focus-visible,
+  .popover-item:focus-visible {
+    outline: 3px solid #4B63FA !important;
+    outline-offset: 3px !important;
+    transform: scale(1.03);
+    box-shadow: 0 0 0 6px rgba(75, 99, 250, 0.24) !important;
+    position: relative;
+    z-index: 5;
+  }
+
+  /* ==================== APP SHELL & SCROLL SAFETY ==================== */
+  .app-shell {
+    display: flex;
+    height: 100vh;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  /* Mobile Top Bar (hidden on tablet/desktop/TV) */
+  .mobile-topbar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    background: var(--bg-hero);
+    border-bottom: 1px solid var(--divider);
+    position: sticky;
+    top: 0;
+    z-index: 30;
+  }
+
+  /* Mobile Fixed Bottom 5-Tab Bar (hidden on > 720px) */
+  .mobile-tabbar {
+    display: none;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 68px;
+    background: rgba(246, 248, 254, 0.96);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--divider);
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+    z-index: 40;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+  }
+  .mobile-tab {
+    appearance: none;
+    border: none;
+    background: transparent;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    color: var(--text-nav);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 4px 2px;
+    white-space: nowrap;
+    transition: background 0.14s ease, color 0.14s ease, transform 0.12s ease;
+  }
+  .mobile-tab svg { width: 20px; height: 20px; flex-shrink: 0; }
+  .mobile-tab.active {
+    background: var(--indigo-soft);
+    color: var(--indigo);
+    font-weight: 700;
+  }
+
+  /* ==================== LEFT SIDEBAR ==================== */
+  .sidebar {
+    width: 216px;
+    flex-shrink: 0;
+    background: var(--bg-sidebar);
+    border-right: 1px solid var(--divider);
+    display: flex;
+    flex-direction: column;
+    padding: 24px 14px 20px;
+    height: 100vh;
+    overflow-y: auto;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 4px 10px 24px;
+  }
+  .brand-name {
+    font-size: 20px;
+    font-weight: 800;
+    color: #161D2F;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+  .nav-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 13px;
+    border: none;
+    background: transparent;
+    color: var(--text-nav);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.16s ease, color 0.16s ease, transform 0.12s ease;
+    width: 100%;
+    white-space: nowrap;
+  }
+  .nav-item:hover { background: #EDF1FD; }
+  .nav-item.active {
+    background: var(--indigo-soft);
+    color: var(--indigo);
+    font-weight: 700;
+  }
+  .nav-item svg {
+    width: 21px;
+    height: 21px;
+    flex-shrink: 0;
+  }
+
+  .sidebar-spacer { flex: 1; }
+
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 11px 13px;
+    border-radius: 13px;
+    background: rgba(255, 255, 255, 0.84);
+    border: 1px solid #E2E8F8;
+    color: #3E475E;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+  }
+  .status-pill:hover {
+    background: #FFFFFF;
+    border-color: #C7D4FF;
+  }
+  .status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 0 3px rgba(39, 208, 125, 0.24);
+    flex-shrink: 0;
+  }
+  .status-dot.offline {
+    background: #94A3B8;
+    box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.22);
+  }
+  .status-text {
+    flex: 1;
+    min-width: 0;
+    white-space: normal;
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* ==================== MAIN CONTENT ==================== */
+  .content-area {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    padding-bottom: 48px;
+  }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  .page-container {
+    width: 100%;
+    max-width: 1840px;
+    margin: 0 auto;
+    padding: 24px 32px 24px;
+  }
+
+  /* ==================== PAGE 0: HOME (COMPACT HERO + LIVE STRIP + BENTO) ==================== */
+  .hero-band {
+    background: var(--bg-hero);
+    width: 100%;
+  }
+  .hero-section {
+    width: 100%;
+    max-width: 1840px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: minmax(280px, 0.56fr) minmax(240px, 0.44fr);
+    align-items: center;
+    padding: 18px 32px 12px;
+    gap: 18px;
+  }
+  .hero-title {
+    margin: 0;
+    font-size: 32px;
+    line-height: 1.24;
+    font-weight: 800;
+    color: var(--text-primary);
+    letter-spacing: -0.02em;
+  }
+  .hero-subtitle {
+    margin: 10px 0 0;
+    font-size: 15px;
+    line-height: 1.55;
+    color: #5E6882;
+  }
+  .hero-art {
+    width: 100%;
+    max-height: 196px;
+    object-fit: contain;
+    display: block;
+    user-select: none;
+  }
+
+  /* Live Status Strip */
+  .status-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    background: var(--card-glass);
+    border: 1px solid var(--card-border);
+    border-radius: 20px;
+    padding: 16px 22px;
+    margin-bottom: 18px;
+    box-shadow: 0 10px 28px rgba(75, 99, 250, 0.05);
+  }
+  .status-strip-metrics {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    flex-wrap: wrap;
+    flex: 1;
+    min-width: 240px;
+  }
+  .strip-metric {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .strip-label {
+    font-size: 13px;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+  .strip-val {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--text-primary);
+  }
+  .strip-val.live { color: var(--green-dark); }
+  .strip-val.indigo { color: var(--indigo); }
+
+  .bento-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .bento-card {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 24px 24px;
+    border-radius: 22px;
+    border: 1px solid rgba(255, 255, 255, 0.88);
+    cursor: pointer;
+    transition: transform 0.14s ease, box-shadow 0.16s ease;
+    overflow: hidden;
+    box-shadow: 0 10px 28px rgba(75, 99, 250, 0.055);
+  }
+  .bento-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 32px rgba(75, 99, 250, 0.11);
+  }
+  .bento-cast { background: linear-gradient(135deg, #ECEFFF 0%, #E6EBFF 100%); }
+  .bento-handoff { background: linear-gradient(135deg, #E7FAF4 0%, #EBF9F7 100%); }
+  .bento-control {
+    margin-top: 18px;
+    background: linear-gradient(135deg, #EFF3FD 0%, #EAEFFC 100%);
+    padding: 22px 24px;
+  }
+  .bento-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 17px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 8px 18px rgba(90, 108, 255, 0.28);
+  }
+  .bento-icon.cast { background: linear-gradient(135deg, #677BFF, #7C5CFF); }
+  .bento-icon.handoff {
+    background: linear-gradient(135deg, #2BE0A5, #18C19B);
+    box-shadow: 0 8px 18px rgba(24, 193, 155, 0.28);
+  }
+  .bento-icon.control {
+    border-radius: 50%;
+    background: linear-gradient(135deg, #4F8BFF, #5E6CFF);
+    box-shadow: 0 8px 18px rgba(79, 139, 255, 0.3);
+  }
+  .bento-text { flex: 1; min-width: 0; z-index: 1; }
+  .bento-title {
+    font-size: 19px;
+    font-weight: 800;
+    color: var(--text-primary);
+  }
+  .bento-desc {
+    margin-top: 5px;
+    font-size: 14px;
+    color: var(--text-secondary);
+  }
+  .bento-arrow-circle {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #2D364D;
+    flex-shrink: 0;
+  }
+  .bento-watermark {
+    position: absolute;
+    right: 180px;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    opacity: 0.95;
+  }
+  .frosted-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid #DFE6F7;
+    color: #1F293D;
+    font-size: 14px;
+    font-weight: 700;
+    z-index: 1;
+    white-space: nowrap;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(75, 99, 250, 0.06);
+  }
+
+  /* ==================== SUBPAGES COMMON ==================== */
+  .page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .page-header h2 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--text-primary);
+  }
+  .page-header p {
+    margin: 4px 0 0;
+    font-size: 14px;
+    color: var(--text-secondary);
+  }
+
+  .glass-card {
+    background: var(--card-glass);
+    border: 1px solid var(--card-border);
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: 0 10px 28px rgba(75, 99, 250, 0.045);
+    margin-bottom: 16px;
+  }
+  .card-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .card-title-row h3 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--text-primary);
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    background: var(--indigo-soft);
+    color: var(--indigo);
+    border: 1px solid #D6E0FF;
+    white-space: nowrap;
+  }
+  .badge.live {
+    background: #E6FAF2;
+    color: var(--green-dark);
+    border-color: #BCEFD9;
+  }
+  .badge.warn {
+    background: #FFF7E6;
+    color: var(--amber);
+    border-color: #FDE0A6;
+  }
+
+  /* ==================== CAST TWO-COLUMN LAYOUT (>= 1440px) ==================== */
+  .cast-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+  @media (min-width: 1440px) {
+    .cast-layout {
+      grid-template-columns: minmax(0, 68%) minmax(340px, 32%);
+      gap: 22px;
+    }
+  }
+
+  /* Live Video Stage + Soft-Pastel Guided Empty State with Offline SVG QR */
+  .stage-wrap {
+    position: relative;
+    background: #0A1020;
+    border-radius: 18px;
+    overflow: hidden;
+    border: 1px solid #DCE3F5;
+    aspect-ratio: 16 / 9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .stage-wrap.is-empty {
+    aspect-ratio: auto;
+    height: auto;
+    min-height: 360px;
+  }
+  .stage-wrap.is-empty canvas#screenCanvas {
+    display: none;
+  }
+  canvas#screenCanvas {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    touch-action: none;
+    transition: transform 0.2s ease;
+  }
+  canvas#screenCanvas.control-active {
+    cursor: crosshair;
+  }
+
+  .stage-empty-card {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, #F3F6FF 0%, #EBF1FF 52%, #E9FAF5 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    overflow-y: auto;
+    z-index: 2;
+  }
+  .stage-wrap.is-empty .stage-empty-card {
+    position: relative;
+    inset: auto;
+    width: 100%;
+  }
+  .stage-empty-inner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    max-width: 780px;
+    width: 100%;
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid #DCE4FA;
+    border-radius: 22px;
+    padding: 24px 28px;
+    box-shadow: 0 14px 36px rgba(75, 99, 250, 0.09);
+  }
+  .qr-card-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F8;
+    border-radius: 16px;
+    padding: 14px;
+    flex-shrink: 0;
+  }
+  .qr-svg-wrap {
+    width: 152px;
+    height: 152px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .qr-svg-wrap svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    shape-rendering: crispEdges;
+  }
+  .qr-caption {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-secondary);
+  }
+  .empty-guide-col {
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+  }
+  .empty-guide-title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--text-primary);
+  }
+  .empty-url-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+    padding: 10px 14px;
+    border-radius: 13px;
+    background: #F4F7FF;
+    border: 1px solid #D6E0FF;
+    flex-wrap: wrap;
+  }
+  .empty-url-text {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--indigo);
+    word-break: break-all;
+    flex: 1;
+  }
+  .guide-steps {
+    list-style: none;
+    padding: 0;
+    margin: 14px 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .guide-steps li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    color: var(--text-secondary);
+  }
+  .step-num {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--indigo-soft);
+    color: var(--indigo);
+    font-size: 13px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  /* Toolbar + Switch + Popover */
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+    align-items: center;
+  }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+  .switch-control {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    border-radius: 12px;
+    background: #F4F7FF;
+    border: 1px solid #DCE3F5;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-primary);
+    user-select: none;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  .switch-control.active {
+    background: var(--indigo-soft);
+    border-color: var(--indigo);
+    color: var(--indigo);
+  }
+  .switch-control input {
+    appearance: none;
+    width: 40px;
+    height: 22px;
+    border-radius: 999px;
+    background: #CBD5E1;
+    position: relative;
+    cursor: pointer;
+    margin: 0;
+    flex-shrink: 0;
+    transition: background 0.16s ease;
+  }
+  .switch-control input::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.18);
+    transition: transform 0.16s ease;
+  }
+  .switch-control input:checked {
+    background: var(--indigo);
+  }
+  .switch-control input:checked::after {
+    transform: translateX(18px);
+  }
+
+  .more-menu-wrap {
+    position: relative;
+    margin-left: auto;
+  }
+  .popover-menu {
+    display: none;
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 8px);
+    min-width: 184px;
+    background: #FFFFFF;
+    border: 1px solid #D6E0FA;
+    border-radius: 16px;
+    padding: 8px;
+    box-shadow: 0 16px 36px rgba(21, 27, 44, 0.16);
+    z-index: 30;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .popover-menu.open { display: flex; }
+  .popover-item {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--text-primary);
+    font-size: 14px;
+    font-weight: 600;
+    padding: 10px 14px;
+    border-radius: 10px;
+    text-align: left;
+    cursor: pointer;
+    width: 100%;
+    transition: background 0.12s ease;
+  }
+  .popover-item:hover { background: #EDF1FD; color: var(--indigo); }
+  .popover-item.danger { color: var(--red); }
+  .popover-item.danger:hover { background: #FEF2F2; }
+
+  .remote-control-bar {
+    display: none;
+    margin-top: 14px;
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: #F4F7FF;
+    border: 1px solid #D6E0FF;
+  }
+  .remote-control-bar.visible { display: block; }
+
+  button.btn, a.btn, span.btn, .btn {
+    appearance: none;
+    border: 1px solid #D8E0F5;
+    background: #F6F8FE;
+    color: var(--text-primary);
+    padding: 10px 16px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex-shrink: 0;
+    transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+    white-space: nowrap;
+  }
+  button.btn:hover, a.btn:hover { border-color: var(--indigo); background: #EDF1FD; }
+  button.btn:active, a.btn:active { transform: scale(0.98); }
+  button.btn-primary, a.btn-primary, span.btn-primary, .btn-primary {
+    background: #151B2C;
+    color: #FFFFFF;
+    border: 1px solid #151B2C;
+    box-shadow: 0 6px 16px rgba(21, 27, 44, 0.16);
+  }
+  button.btn-primary:hover, a.btn-primary:hover {
+    background: #232A3D;
+    border-color: #232A3D;
+  }
+  button.btn-primary:active, a.btn-primary:active {
+    background: #232A3D;
+    border-color: #232A3D;
+  }
+  button.btn-primary:disabled, a.btn-primary[aria-disabled="true"] {
+    background: #C9CFDD;
+    border-color: #C9CFDD;
+    color: #FFFFFF;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+  button.btn-primary:focus-visible, a.btn-primary:focus-visible {
+    outline: 2px solid #4B63FA !important;
+    outline-offset: 2px !important;
+  }
+  button.btn-mint {
+    background: linear-gradient(135deg, #2BE0A5, #18C19B);
+    color: #FFFFFF;
+    border: none;
+    box-shadow: 0 6px 16px rgba(24, 193, 155, 0.24);
+  }
+  button.btn-danger {
+    background: linear-gradient(135deg, #EF4444, #E11D48);
+    color: #FFFFFF;
+    border: none;
+  }
+
+  input[type="text"], input[type="password"] {
+    flex: 1;
+    min-width: 160px;
+    background: #F6F8FE;
+    border: 1px solid #D8E0F5;
+    color: var(--text-primary);
+    border-radius: 12px;
+    padding: 11px 14px;
+    font-size: 14.5px;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  input:focus { border-color: var(--indigo); background: #FFFFFF; }
+
+  .muted { color: var(--text-secondary); font-size: 13.5px; }
+
+  .peer-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 12px;
+  }
+  .peer-list.single-col {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .peer-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 15px;
+    background: linear-gradient(135deg, #F5F7FF, #EEF2FF);
+    border: 1px solid #DCE4FA;
+    transition: transform 0.12s ease, border-color 0.15s ease;
+  }
+  .peer-item > div:first-child {
+    flex: 1;
+    min-width: 0;
+  }
+  .peer-item.clickable { cursor: pointer; }
+  .peer-item.clickable:hover { border-color: var(--indigo); transform: translateY(-1px); }
+
+  .app-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+    gap: 12px;
+  }
+  .app-chip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 15px 12px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #F5F7FF, #EEF2FF);
+    border: 1px solid #DCE4FA;
+    cursor: pointer;
+    transition: transform 0.12s ease, border-color 0.15s ease;
+  }
+  .app-chip:hover { transform: translateY(-2px); border-color: var(--indigo); }
+  .app-avatar {
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #FFFFFF;
+    font-size: 18px;
+    font-weight: 800;
+    margin-bottom: 9px;
+  }
+  .app-chip .name {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-primary);
+    width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .app-chip .pkg {
+    font-size: 13px;
+    color: var(--text-muted);
+    width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 3px;
+  }
+
+  .info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .info-box {
+    padding: 13px 15px;
+    border-radius: 14px;
+    background: #F6F8FE;
+    border: 1px solid #E4E9F8;
+  }
+  .info-box .label { font-size: 13px; color: var(--text-muted); }
+  .info-box .val { font-size: 15px; font-weight: 700; color: var(--text-primary); margin-top: 4px; word-break: break-all; }
+
+  .tip-banner {
+    padding: 16px 18px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #F5F7FF, #EEF2FF);
+    border: 1px solid #DCE4FA;
+    color: var(--text-secondary);
+    font-size: 14px;
+    line-height: 1.65;
+  }
+
+  .seg-group {
+    display: inline-flex;
+    gap: 6px;
+    background: #EEF2FF;
+    padding: 4px;
+    border-radius: 12px;
+    border: 1px solid #DCE4FA;
+    flex-wrap: wrap;
+  }
+  .seg-pill {
+    border: none;
+    background: transparent;
+    color: var(--text-nav);
+    font-size: 13.5px;
+    font-weight: 600;
+    padding: 8px 14px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: background 0.14s ease, color 0.14s ease;
+  }
+  .seg-pill.active {
+    background: #FFFFFF;
+    color: var(--indigo);
+    font-weight: 700;
+    box-shadow: 0 3px 10px rgba(75, 99, 250, 0.1);
+  }
+
+  .dropzone {
+    border: 1.5px dashed #B9C8FA;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #F5F7FF, #EEF2FF);
+    padding: 20px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .dropzone.dragover {
+    border-color: var(--indigo);
+    background: #E8EEFF;
+  }
+  .progress-track {
+    width: 100%;
+    height: 8px;
+    border-radius: 999px;
+    background: #E4E9F8;
+    overflow: hidden;
+    margin-top: 10px;
+    display: none;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #556BFF, #18C19B);
+    transition: width 0.1s linear;
+  }
+  .file-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .file-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 16px;
+    border-radius: 14px;
+    background: #F6F8FE;
+    border: 1px solid #E4E9F8;
+    flex-wrap: wrap;
+  }
+  .file-kind {
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    background: var(--indigo-soft);
+    color: var(--indigo);
+  }
+  .file-kind.apk {
+    background: var(--mint-soft);
+    color: var(--green-dark);
+  }
+
+  /* Collapsible Advanced Settings & FAQ Details */
+  details.accordion {
+    background: #F6F8FE;
+    border: 1px solid #E2E8F8;
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-top: 10px;
+  }
+  details.accordion:first-of-type { margin-top: 0; }
+  details.accordion summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--text-primary);
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  details.accordion summary::-webkit-details-marker { display: none; }
+  details.accordion summary::after {
+    content: "▾";
+    color: var(--indigo);
+    font-size: 16px;
+    transition: transform 0.15s ease;
+  }
+  details.accordion[open] summary::after { transform: rotate(180deg); }
+  details.accordion .accordion-body {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #E4E9F8;
+    color: var(--text-secondary);
+    font-size: 14px;
+    line-height: 1.65;
+  }
+
+  .control-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 16px;
+  }
+
+  #toast {
+    position: fixed;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(21, 27, 44, 0.94);
+    color: #FFFFFF;
+    padding: 11px 22px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+    display: none;
+    z-index: 999;
+    box-shadow: 0 10px 26px rgba(21, 27, 44, 0.26);
+    max-width: calc(100vw - 32px);
+    text-align: center;
+  }
+
+  /* ==================== BREAKPOINT: TABLET (721px - 1100px) ==================== */
+  @media (max-width: 1100px) and (min-width: 721px) {
+    .sidebar { width: 188px; padding: 20px 10px 16px; }
+    .page-container { padding: 20px 22px; }
+    .hero-section { padding: 16px 22px 10px; }
+    .stage-empty-inner { flex-direction: column; text-align: center; gap: 18px; }
+    .empty-guide-col { text-align: left; }
+  }
+
+  /* ==================== BREAKPOINT: PHONE (<= 720px) ==================== */
+  @media (max-width: 720px) {
+    .app-shell {
+      flex-direction: column;
+      height: auto;
+      min-height: 100vh;
+      overflow: visible;
+    }
+    .sidebar { display: none; }
+    .mobile-topbar { display: flex; }
+    .mobile-tabbar { display: grid; }
+    .content-area {
+      overflow-y: visible;
+      padding-bottom: 96px;
+    }
+    .hero-section {
+      grid-template-columns: 1fr auto;
+      padding: 14px 16px 12px;
+      gap: 12px;
+    }
+    .hero-title { font-size: 22px; }
+    .hero-subtitle { font-size: 13.5px; margin-top: 6px; }
+    .hero-art { width: 92px; max-height: 78px; }
+    .page-container { padding: 14px 14px 18px; }
+    .bento-row { grid-template-columns: 1fr; gap: 12px; }
+    .bento-card { padding: 18px 16px; gap: 14px; }
+    .bento-control { margin-top: 12px; padding: 18px 16px; }
+    .bento-watermark { display: none; }
+    .bento-title { font-size: 17px; }
+    .bento-desc { font-size: 13.5px; }
+    .frosted-cta { padding: 8px 13px; font-size: 13px; }
+    .status-strip { padding: 14px 16px; }
+    .status-strip-metrics { gap: 16px; }
+    .stage-wrap.is-empty { min-height: 0; }
+    .stage-empty-card { padding: 14px; }
+    .stage-empty-inner { flex-direction: column; padding: 16px; gap: 12px; }
+    .qr-card-box { display: none; }
+    .empty-url-bar { flex-wrap: nowrap; padding: 9px 11px; gap: 8px; }
+    .empty-url-text { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; word-break: normal; }
+    .more-menu-wrap { margin-left: 0; }
+    #toast { bottom: 84px; }
+  }
+
+  /* ==================== BREAKPOINT: 10-FOOT TV (>= 1600px) ==================== */
+  @media (min-width: 1600px) {
+    body { font-size: 20px; }
+    .peer-list { grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 16px; }
+    .sidebar {
+      width: 260px;
+      padding: 30px 18px 24px;
+    }
+    .brand { padding: 4px 12px 28px; }
+    .brand-name { font-size: 26px; }
+    .nav-list { gap: 10px; }
+    .nav-item {
+      padding: 16px 18px;
+      font-size: 20px;
+      border-radius: 16px;
+      gap: 14px;
+    }
+    .nav-item svg { width: 26px; height: 26px; }
+    .status-pill {
+      padding: 15px 16px;
+      font-size: 18px;
+      border-radius: 16px;
+    }
+    .status-dot { width: 13px; height: 13px; }
+
+    .hero-section { padding: 24px 40px 16px; }
+    .hero-title { font-size: 38px; }
+    .hero-subtitle { font-size: 20px; }
+    .hero-art { max-height: 210px; }
+
+    .page-container { padding: 28px 40px 32px; }
+    .page-header h2 { font-size: 34px; }
+    .page-header p { font-size: 20px; }
+
+    .status-strip { padding: 22px 28px; margin-bottom: 22px; }
+    .strip-label { font-size: 17px; }
+    .strip-val { font-size: 22px; }
+
+    .bento-card { padding: 28px 28px; gap: 22px; }
+    .bento-icon { width: 66px; height: 66px; }
+    .bento-title { font-size: 24px; }
+    .bento-desc { font-size: 19px; }
+    .frosted-cta { font-size: 19px; padding: 13px 24px; }
+
+    .glass-card { padding: 26px; border-radius: 24px; margin-bottom: 20px; }
+    .card-title-row h3 { font-size: 23px; }
+    .badge { font-size: 18px; padding: 8px 18px; }
+    .muted { font-size: 18px; }
+
+    button.btn, a.btn, span.btn, .btn { font-size: 19px; padding: 13px 22px; border-radius: 14px; }
+    .switch-control { font-size: 19px; padding: 11px 18px; }
+    .popover-item { font-size: 18px; padding: 12px 16px; }
+    input[type="text"], input[type="password"] { font-size: 19px; padding: 14px 18px; }
+    .seg-pill { font-size: 18px; padding: 10px 18px; }
+    .empty-guide-title { font-size: 26px; }
+    .empty-url-text { font-size: 21px; }
+    .guide-steps li { font-size: 18px; }
+    .qr-svg-wrap { width: 184px; height: 184px; }
+    .qr-caption { font-size: 17px; }
+    .info-box .label { font-size: 17px; }
+    .info-box .val { font-size: 20px; }
+    .tip-banner { font-size: 19px; padding: 20px 24px; }
+    details.accordion summary { font-size: 20px; }
+    details.accordion .accordion-body { font-size: 18px; }
+    .app-chip .name { font-size: 18px; }
+    .app-chip .pkg { font-size: 16px; }
+    .file-kind { font-size: 16px; }
+    #toast { font-size: 19px; padding: 14px 28px; }
+    .modal-card { padding: 30px; max-width: 720px; }
+    .modal-title { font-size: 28px; }
+    .modal-section h4 { font-size: 20px; }
+    .modal-section p { font-size: 18px; }
+  }
+
+  /* ==================== ONBOARDING MODAL & ABOUT / LANG ==================== */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    background: rgba(21, 27, 44, 0.48);
+    backdrop-filter: blur(6px);
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.open {
+    display: flex;
+  }
+  .modal-card {
+    width: 100%;
+    max-width: 560px;
+    max-height: 86vh;
+    overflow-y: auto;
+    background: #FFFFFF;
+    border: 1px solid #DCE4FA;
+    border-radius: 22px;
+    padding: 24px;
+    box-shadow: 0 24px 60px rgba(21, 27, 44, 0.22);
+  }
+  .modal-title {
+    margin: 0 0 14px;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--text-primary);
+  }
+  .modal-section {
+    background: #F4F7FF;
+    border: 1px solid #DCE4FA;
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+  }
+  .modal-section h4 {
+    margin: 0 0 4px;
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--indigo);
+  }
+  .modal-section p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--text-secondary);
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- MOBILE TOP HEADER (Phone <= 720px) -->
+  <header class="mobile-topbar">
+    <div style="display:flex;align-items:center;gap:9px;">
+      <svg width="30" height="30" viewBox="0 0 40 40" fill="none" aria-label="星链投屏">
+        <defs>
+          <linearGradient id="questGradMobile" x1="5" y1="18" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#38C6FF" />
+            <stop offset="52%" stop-color="#5E6CFF" />
+            <stop offset="100%" stop-color="#A78BFA" />
+          </linearGradient>
+        </defs>
+        <path d="M26.8 5.6C31.2 3.4 36.2 6.6 36.0 11.6L35.3 29.6C35.1 34.5 29.8 37.4 25.5 34.9L9.8 25.6C5.6 23.1 5.7 16.9 10.0 14.5L26.8 5.6Z" fill="url(#questGradMobile)" />
+        <path d="M26.2 14.0C27.9 13.1 29.9 14.4 29.8 16.3L29.4 24.4C29.3 26.3 27.2 27.5 25.5 26.5L18.4 22.2C16.8 21.2 16.8 18.9 18.5 18.0L26.2 14.0Z" fill="#EDF1FD" />
+      </svg>
+      <span class="brand-name" style="font-size:18px;" data-i18n="brand">星链投屏</span>
+    </div>
+    <div class="status-pill" id="mobileStatusBtn" role="button" tabindex="0" style="padding:7px 11px;">
+      <span class="status-dot" id="mobileDot"></span>
+      <span class="status-text" id="mobileStatusText">待机就绪</span>
+    </div>
+  </header>
+
+  <!-- LEFT SIDEBAR (Tablet / Desktop / Quest / TV) -->
+  <aside class="sidebar">
+    <div class="brand">
+      <svg width="36" height="36" viewBox="0 0 40 40" fill="none" aria-label="星链投屏">
+        <defs>
+          <linearGradient id="questGrad" x1="5" y1="18" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#38C6FF" />
+            <stop offset="52%" stop-color="#5E6CFF" />
+            <stop offset="100%" stop-color="#A78BFA" />
+          </linearGradient>
+        </defs>
+        <path d="M26.8 5.6C31.2 3.4 36.2 6.6 36.0 11.6L35.3 29.6C35.1 34.5 29.8 37.4 25.5 34.9L9.8 25.6C5.6 23.1 5.7 16.9 10.0 14.5L26.8 5.6Z" fill="url(#questGrad)" />
+        <path d="M26.2 14.0C27.9 13.1 29.9 14.4 29.8 16.3L29.4 24.4C29.3 26.3 27.2 27.5 25.5 26.5L18.4 22.2C16.8 21.2 16.8 18.9 18.5 18.0L26.2 14.0Z" fill="#F6F8FE" />
+      </svg>
+      <span class="brand-name" data-i18n="brand">星链投屏</span>
+    </div>
+
+    <nav class="nav-list" aria-label="主导航">
+      <button type="button" class="nav-item active" data-page="home">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10.7 2.6c.7-.6 1.9-.6 2.6 0l7.2 6.1c.6.5 1 1.3 1 2.1v8.4c0 1.3-1 2.3-2.3 2.3h-3.7c-.8 0-1.5-.7-1.5-1.5v-4.5c0-.6-.4-1-1-1h-2c-.6 0-1 .4-1 1V20c0 .8-.7 1.5-1.5 1.5H4.8c-1.3 0-2.3-1-2.3-2.3v-8.4c0-.8.4-1.6 1-2.1l7.2-6.1z"/></svg>
+        <span data-i18n="navHome">首页</span>
+      </button>
+      <button type="button" class="nav-item" data-page="cast">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="19" height="13" rx="2"/><path d="M8.5 20.5h7M12 17.5v3"/></svg>
+        <span data-i18n="navCast">投屏</span>
+      </button>
+      <button type="button" class="nav-item" data-page="handoff">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/><path d="M10 7h4M10 17h4"/></svg>
+        <span data-i18n="navHandoff">应用流转</span>
+      </button>
+      <button type="button" class="nav-item" data-page="control">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5.5" y="3" width="13" height="18" rx="2"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><path d="M10.5 17.5h3"/></svg>
+        <span data-i18n="navControl">屏幕控制</span>
+      </button>
+      <button type="button" class="nav-item" data-page="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span data-i18n="navSettings">设置</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-spacer"></div>
+
+    <div class="status-pill" id="sidebarStatusBtn" role="button" tabindex="0" title="查看投屏与设备状态">
+      <span class="status-dot" id="sidebarDot"></span>
+      <span class="status-text" id="sidebarStatusText">待机就绪</span>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9.5 6.5L15 12l-5.5 5.5"/></svg>
+    </div>
+  </aside>
+
+  <!-- RIGHT CONTENT AREA -->
+  <main class="content-area">
+
+    <!-- ==================== PAGE 0: HOME ==================== -->
+    <section id="page-home" class="page active">
+      <div class="hero-band">
+        <div class="hero-section">
+          <div>
+            <h1 class="hero-title" data-i18n="heroTitle">跨设备投屏 · 无缝流转</h1>
+            <p class="hero-subtitle" data-i18n="heroSubtitle">让画面、应用与文件在 Quest 3、电视、电脑、手机之间自由流动</p>
+          </div>
+          <img class="hero-art" src="/hero-devices.webp" alt="星链投屏多端互联插画" />
+        </div>
+      </div>
+
+      <div class="page-container">
+        <!-- Live Status Strip -->
+        <div class="status-strip">
+          <div class="status-strip-metrics">
+            <div class="strip-metric">
+              <span class="strip-label" data-i18n="nearbyLabel">附近在线设备</span>
+              <span id="homeOnlinePeersVal" class="strip-val">0 台设备</span>
+            </div>
+            <div class="strip-metric">
+              <span class="strip-label" data-i18n="sessionLabel">当前会话状态</span>
+              <span id="homeSessionStateVal" class="strip-val live">待机就绪</span>
+            </div>
+            <div class="strip-metric">
+              <span class="strip-label" data-i18n="authLabel">安全配对状态</span>
+              <span id="homeAuthStateVal" class="strip-val indigo">未配对</span>
+            </div>
+          </div>
+          <div class="row">
+            <button type="button" id="btnHomeAddDevice" class="btn" data-i18n="btnAddDevice">添加设备</button>
+            <button type="button" id="btnHomeQuickCast" class="btn btn-primary" data-i18n="quickCastBtn">一键投屏 / 快速连接</button>
+          </div>
+        </div>
+
+        <div class="bento-row">
+          <!-- Card 1: 投屏 -->
+          <div class="bento-card bento-cast" data-jump="cast" role="button" tabindex="0">
+            <div class="bento-icon cast">
+              <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+                <path d="M5.5 6.5h17a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H19M9 20.5H5.5a2 2 0 0 1-2-2v-10a2 2 0 0 1 2-2Z" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M14 15.5l4.5 6.5h-9l4.5-6.5Z" fill="#fff"/>
+              </svg>
+            </div>
+            <div class="bento-text">
+              <div class="bento-title" data-i18n="navCast">投屏</div>
+              <div class="bento-desc" data-i18n="bentoCastDesc">观看实时投屏画面，或推送当前屏幕</div>
+            </div>
+            <div class="bento-arrow-circle">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9.5 6.5L15 12l-5.5 5.5"/></svg>
+            </div>
+          </div>
+
+          <!-- Card 2: 应用流转 -->
+          <div class="bento-card bento-handoff" data-jump="handoff" role="button" tabindex="0">
+            <div class="bento-icon handoff">
+              <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6.5 10.5H21M17.5 7l4 3.5-4 3.5"/>
+                <path d="M21.5 17.5H7M10.5 14l-4 3.5 4 3.5"/>
+              </svg>
+            </div>
+            <div class="bento-text">
+              <div class="bento-title" data-i18n="navHandoff">应用流转</div>
+              <div class="bento-desc" data-i18n="bentoHandoffDesc">在设备间接续应用、网页与互传文件</div>
+            </div>
+            <div class="bento-arrow-circle">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9.5 6.5L15 12l-5.5 5.5"/></svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 3: 屏幕控制 -->
+        <div class="bento-card bento-control" data-jump="control" role="button" tabindex="0">
+          <svg class="bento-watermark" width="120" height="90" viewBox="0 0 120 90" fill="none" aria-hidden="true">
+            <circle cx="56" cy="45" r="40" stroke="#4F8BFF" stroke-opacity="0.11" stroke-width="1.5"/>
+            <circle cx="56" cy="45" r="26" stroke="#4F8BFF" stroke-opacity="0.16" stroke-width="1.5"/>
+            <circle cx="56" cy="45" r="16" fill="#FFFFFF" fill-opacity="0.3"/>
+            <path d="M48 32L71 45.5c1.2.7.9 2.5-.5 2.8l-9.7 2.2-4.3 9.3c-.6 1.2-2.4 1-2.8-.3L46.1 33.8c-.3-1.3.9-2.4 1.9-1.8Z" fill="#6A95FF" fill-opacity="0.26"/>
+          </svg>
+          <div class="bento-icon control">
+            <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
+              <path d="M8.5 6.2L21.5 13.6c.7.4.5 1.4-.3 1.6l-5.6 1.3-2.5 5.3c-.4.7-1.4.6-1.6-.2L7.3 7.3c-.2-.8.5-1.5 1.2-1.1Z" fill="#fff"/>
+            </svg>
+          </div>
+          <div class="bento-text">
+            <div class="bento-title" data-i18n="navControl">屏幕控制</div>
+            <div class="bento-desc" data-i18n="bentoControlDesc">远程操控另一台设备与管理授权</div>
+          </div>
+          <span class="frosted-cta">
+            <span data-i18n="startControl">开始控制</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M9.5 6.5L15 12l-5.5 5.5"/></svg>
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 1: CAST (SOLE VIDEO STAGE + TWO-COLUMN ON >=1440px) ==================== -->
+    <section id="page-cast" class="page">
+      <div class="page-container">
+        <div class="page-header">
+          <div>
+            <h2 data-i18n="castTitle">投屏中心</h2>
+            <p data-i18n="castSubtitle">实时观看投屏画面，可随时开启远程反控或将本机画面反向推送到大屏</p>
+          </div>
+          <div class="row">
+            <span id="deviceBadge" class="badge" data-i18n="connectingDevice">正在连接设备...</span>
+            <span id="streamBadge" class="badge warn" data-i18n="waitingCast">等待投屏</span>
+          </div>
+        </div>
+
+        <div class="cast-layout">
+          <!-- LEFT COLUMN (~68% on 1440px+): Sole Live Video Stage -->
+          <div class="glass-card" style="margin-bottom:0;">
+            <div class="card-title-row">
+              <h3 data-i18n="liveStageTitle">实时投屏画面</h3>
+              <span id="statsText" class="muted" data-i18n="notConnected">未连接设备</span>
+            </div>
+
+            <div class="stage-wrap is-empty" id="stageWrap">
+              <canvas id="screenCanvas" width="1280" height="720"></canvas>
+
+              <!-- Guided Soft-Pastel Empty State with Inline Pure-SVG QR Code -->
+              <div class="stage-empty-card" id="stageOverlay">
+                <div class="stage-empty-inner">
+                  <div class="qr-card-box">
+                    <div class="qr-svg-wrap" id="stageQrBox" aria-label="QR Code"></div>
+                    <div class="qr-caption" data-i18n="qrCaption">扫码直连星链投屏</div>
+                  </div>
+                  <div class="empty-guide-col">
+                    <h4 class="empty-guide-title" data-i18n="emptyGuideTitle">等待设备开始投屏</h4>
+                    <div class="empty-url-bar">
+                      <span id="stageUrlText" class="empty-url-text">http://127.0.0.1:18765</span>
+                      <button type="button" id="btnCopyStageUrl" class="btn btn-primary" data-i18n="btnCopyUrl">复制网址</button>
+                    </div>
+                    <ol class="guide-steps">
+                      <li><span class="step-num">1</span><span data-i18n="guideStep1">确保手机、Quest 或电脑与当前设备连接同一 Wi-Fi</span></li>
+                      <li><span class="step-num">2</span><span data-i18n="guideStep2">在发送端打开星链投屏，选择画质（流畅 / 高清 / 超清）</span></li>
+                      <li><span class="step-num">3</span><span data-i18n="guideStep3">点击「开始投屏」，画面与声音将自动呈现于此</span></li>
+                    </ol>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Clean Primary Toolbar with Remote Control Toggle + "更多 ▾" Popover -->
+            <div class="toolbar">
+              <button type="button" id="btnToggleAudio" class="btn btn-mint" data-i18n="btnEnableAudio">开启声音</button>
+
+              <label class="switch-control" id="remoteControlSwitchWrap">
+                <input type="checkbox" id="toggleRemoteControl" />
+                <span data-i18n="labelRemoteControl">远程反控</span>
+              </label>
+
+              <button type="button" id="btnFullscreen" class="btn" data-i18n="btnFullscreen">全屏观看</button>
+              <button type="button" id="btnPushScreen" class="btn btn-primary" data-i18n="btnPushScreen">推送本机屏幕</button>
+              <button type="button" id="btnStopPush" class="btn btn-danger" style="display:none;" data-i18n="btnStopPush">停止推流</button>
+
+              <div class="more-menu-wrap">
+                <button type="button" id="btnMoreMenu" class="btn" aria-expanded="false" data-i18n="btnMore">更多 ▾</button>
+                <div class="popover-menu" id="moreMenuPopover" role="menu">
+                  <button type="button" id="btnRefreshFrame" class="popover-item" role="menuitem" data-i18n="menuRefreshFrame">刷新画面</button>
+                  <button type="button" id="btnRotateVideo" class="popover-item" role="menuitem">旋转画面 (0°)</button>
+                  <button type="button" id="btnReconnect" class="popover-item" role="menuitem" data-i18n="menuReconnect">重新连接</button>
+                  <button type="button" id="btnDisconnectWs" class="popover-item danger" role="menuitem" data-i18n="menuDisconnect">断开连接</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- In-Page Remote Control Bar (Revealed when Remote Control is toggled ON) -->
+            <div class="remote-control-bar" id="remoteControlBar">
+              <div class="card-title-row" style="margin-bottom:10px;">
+                <span style="font-weight:800;color:var(--indigo);" data-i18n="remoteControlBarTip">远程反控已开启 — 可直接点击或拖拽画面操控</span>
+                <span id="castControlAuthBadge" class="badge warn" data-i18n="statusUnpaired">未配对</span>
+              </div>
+              <div class="toolbar" style="margin-top:0;margin-bottom:10px;">
+                <button type="button" class="btn" data-key="BACK" data-i18n="keyBack">← 返回</button>
+                <button type="button" class="btn" data-key="HOME" data-i18n="keyHome">⌂ 桌面</button>
+                <button type="button" class="btn" data-key="RECENTS" data-i18n="keyRecents">▢ 多任务</button>
+                <button type="button" class="btn" data-key="ENTER" data-i18n="keyEnter">↵ 确认</button>
+              </div>
+              <div class="row">
+                <input id="remoteTextInput" type="text" placeholder="输入文字并发送到远端当前输入框..." data-i18n-placeholder="remoteTextPlaceholder" />
+                <button type="button" id="btnSendText" class="btn btn-primary" data-i18n="btnSendText">发送文字</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT COLUMN (~32% on 1440px+): Audio/Status Summary + Nearby Devices -->
+          <div>
+            <div class="glass-card">
+              <div class="card-title-row">
+                <h3 data-i18n="audioConnTitle">声音与连接状态</h3>
+                <span id="abrHudBadge" class="badge" data-i18n="audioPending">声音待开启</span>
+              </div>
+              <div id="castQuickSummary" class="muted" style="line-height:1.65;" data-i18n="castQuickSummaryIdle">
+                连接正常，投屏开始后将自动匹配清晰度（流畅 / 高清 / 超清）并同步声音。
+              </div>
+              <div class="row" style="margin-top:12px;">
+                <button type="button" id="btnCastJumpPair" class="btn" data-i18n="btnAddDevice">添加设备</button>
+                <button type="button" id="btnCastJumpControl" class="btn" data-i18n="btnControlSettings">安全控制设置</button>
+              </div>
+            </div>
+
+            <div class="glass-card" style="margin-bottom:0;">
+              <div class="card-title-row">
+                <h3 data-i18n="nearbyLabel">附近在线设备</h3>
+                <button type="button" id="btnRefreshPeers" class="btn" data-i18n="btnRefreshPeers">刷新附近设备</button>
+              </div>
+              <div id="peersList" class="peer-list single-col">
+                <div class="muted" data-i18n="searchingPeers">正在搜索附近设备...</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 2: APP HANDOFF ==================== -->
+    <section id="page-handoff" class="page">
+      <div class="page-container">
+        <div class="page-header">
+          <div>
+            <h2 data-i18n="handoffTitle">应用流转</h2>
+            <p data-i18n="handoffSubtitle">向已配对设备发送网页、同步剪贴板、互传文件或一键远程打开应用</p>
+          </div>
+          <div class="row">
+            <span id="handoffAuthBadge" class="badge warn" data-i18n="statusUnpaired">未配对</span>
+            <button type="button" id="btnHandoffAddDevice" class="btn btn-primary" data-i18n="btnAddDevice">添加设备</button>
+          </div>
+        </div>
+
+        <div class="glass-card">
+          <div class="card-title-row">
+            <h3 data-i18n="handoffUrlClipTitle">网页与剪贴板流转</h3>
+            <span class="muted" data-i18n="handoffPairRequiredHint">需先点击「添加设备」向对方请求连接并确认</span>
+          </div>
+          <div class="row">
+            <input id="handoffInput" type="text" placeholder="输入网页链接或要同步的剪贴板文字..." data-i18n-placeholder="handoffInputPlaceholder" />
+            <button type="button" id="btnOpenUrl" class="btn btn-primary" data-i18n="btnOpenUrl">打开网页</button>
+            <button type="button" id="btnSyncClip" class="btn" data-i18n="btnSyncClip">同步剪贴板</button>
+          </div>
+        </div>
+
+        <div class="glass-card">
+          <div class="card-title-row">
+            <h3 data-i18n="remoteAppsTitle">远程应用启动</h3>
+            <div class="row">
+              <div class="seg-group" id="displayModeGroup">
+                <button type="button" class="seg-pill active" data-dmode="MIRROR" data-i18n="modeMirror">全屏镜像</button>
+                <button type="button" class="seg-pill" data-dmode="VIRTUAL_SINGLE_APP" data-i18n="modeVirtual">单应用独立窗口</button>
+              </div>
+              <button type="button" id="btnLoadApps" class="btn btn-primary" data-i18n="btnLoadApps">刷新远程应用</button>
+            </div>
+          </div>
+          <div id="appsContainer" class="app-grid">
+            <div class="muted" style="grid-column:1/-1;" data-i18n="remoteAppsEmptyHint">点击「添加设备」完成一次连接确认后，点击「刷新远程应用」即可浏览并一键打开对方应用。</div>
+          </div>
+        </div>
+
+        <div class="glass-card">
+          <div class="card-title-row">
+            <h3 data-i18n="fileTransferTitle">文件与安装包快传</h3>
+            <div class="row">
+              <span id="filesCountBadge" class="badge">已收 0 个</span>
+              <button type="button" id="btnRefreshFiles" class="btn" data-i18n="btnRefreshList">刷新列表</button>
+            </div>
+          </div>
+          <div id="fileDropzone" class="dropzone" role="button" tabindex="0">
+            <div style="font-weight:800;color:var(--text-primary);" data-i18n="dropzoneTitle">拖拽文件或安装包到此处，或点击选择上传</div>
+            <div class="muted" style="margin-top:6px;" data-i18n="dropzoneSub">同一 Wi-Fi 高速传输，发送到 Quest / 手机 / 电视后可一键打开或安装</div>
+            <input id="fileInput" type="file" style="display:none;" />
+            <div style="margin-top:12px;">
+              <button id="btnSelectFile" type="button" class="btn btn-primary" data-i18n="btnSelectFile">选择文件发送</button>
+            </div>
+          </div>
+          <div id="uploadProgressTrack" class="progress-track">
+            <div id="uploadProgressFill" class="progress-fill"></div>
+          </div>
+          <div id="uploadStatusText" class="muted" style="margin-top:8px;"></div>
+          <div id="filesList" class="file-list">
+            <div class="muted" data-i18n="filesPairHint">配对后可查看、下载或清理对方已接收的文件。</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 3: SCREEN CONTROL (NO DUPLICATE VIDEO VIEW) ==================== -->
+    <section id="page-control" class="page">
+      <div class="page-container">
+        <div class="page-header">
+          <div>
+            <h2 data-i18n="controlTitle">屏幕控制</h2>
+            <p data-i18n="controlSubtitle">管理远程控制权限状态、执行安全急停，或一键进入可控设备的反控画面</p>
+          </div>
+          <div class="row">
+            <span id="controlAuthBadge" class="badge warn" data-i18n="statusUnpaired">未配对</span>
+            <button type="button" id="btnJumpPair" class="btn btn-primary" data-i18n="btnAddDevice">添加设备</button>
+          </div>
+        </div>
+
+        <div class="control-grid">
+          <!-- Card 1: Controlled Device Authorization Status -->
+          <div class="glass-card" style="margin-bottom:0;">
+            <div class="card-title-row">
+              <h3 data-i18n="hostControlStateTitle">被控端状态</h3>
+              <span id="targetControlStateBadge" class="badge warn" data-i18n="checkingState">检测中...</span>
+            </div>
+            <div id="targetControlStateDesc" class="muted" style="line-height:1.7;" data-i18n="readingHostControl">
+              正在读取当前设备的远程控制状态...
+            </div>
+            <div class="row" style="margin-top:16px;">
+              <button type="button" id="btnEnterControlCast" class="btn btn-primary" data-i18n="btnEnterControlCast">进入画面并开启反控</button>
+              <button type="button" id="btnRefreshControlInfo" class="btn" data-i18n="btnRefreshStatus">刷新状态</button>
+            </div>
+          </div>
+
+          <!-- Card 2: Safety Emergency Stop & Disconnect -->
+          <div class="glass-card" style="margin-bottom:0;">
+            <div class="card-title-row">
+              <h3 data-i18n="safetyStopTitle">安全急停与断开控制</h3>
+              <span class="badge" data-i18n="alwaysControllable">随时可控</span>
+            </div>
+            <div class="muted" style="line-height:1.7;" data-i18n="safetyStopDesc">
+              遇到异常操作时，可立即关闭本端远程反控、清除本地配对凭证并断开连接，随时恢复安全只读状态。
+            </div>
+            <div class="row" style="margin-top:16px;">
+              <button type="button" id="btnWebEmergencyStop" class="btn btn-danger" data-i18n="btnEmergencyStop">一键急停断开控制</button>
+              <button type="button" id="btnSafeReadOnly" class="btn" data-i18n="btnSafeReadOnly">仅关闭反控开关</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 3: Quick Entry to Controllable Devices -->
+        <div class="glass-card" style="margin-top:16px;">
+          <div class="card-title-row">
+            <h3 data-i18n="controllablePeersTitle">可控设备快捷入口</h3>
+            <button type="button" id="btnRefreshControlPeers" class="btn" data-i18n="btnRefreshPeers">刷新附近设备</button>
+          </div>
+          <div id="controlPeersList" class="peer-list">
+            <div class="muted" data-i18n="searchingControllablePeers">正在搜索附近可控制设备...</div>
+          </div>
+        </div>
+
+        <!-- Card 4: Honest Platform Control Boundary Tip -->
+        <div class="tip-banner" data-i18n="controlBoundaryTip">
+          远程反控说明：点击上方任意设备将直接跳转至「投屏」页并自动开启远程反控开关。Quest 3 的 2D 面板应用、系统界面、Android 手机/平板与电视在开启无障碍服务后支持完整点击、滑动与导航；Quest 3 沉浸式 3D 游戏受系统安全机制保护仅支持观看。
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 4: SETTINGS (UNIFIED ADD DEVICE + COLLAPSIBLE ADVANCED & FAQ) ==================== -->
+    <section id="page-settings" class="page">
+      <div class="page-container">
+        <div class="page-header">
+          <div>
+            <h2 data-i18n="settingsTitle">设置与安全配对</h2>
+            <p data-i18n="settingsSubtitle">通过统一的「添加设备」完成一次配对并长期信任，自动静默续期会话</p>
+          </div>
+          <div class="row">
+            <span id="authBadge" class="badge warn" data-i18n="statusUnpaired">未配对</span>
+            <button type="button" id="btnSettingsAddDevice" class="btn btn-primary" data-i18n="btnAddDevice">添加设备</button>
+          </div>
+        </div>
+
+        <div class="glass-card">
+          <div class="card-title-row">
+            <h3 data-i18n="currentDeviceTitle">当前连接设备</h3>
+            <button type="button" id="btnRefreshInfo" class="btn" data-i18n="btnRefreshInfo">刷新信息</button>
+          </div>
+          <div id="infoSummary" class="muted" data-i18n="readingDeviceInfo">正在读取设备状态...</div>
+          <div class="info-grid" id="infoGrid"></div>
+        </div>
+
+        <!-- About, Updates, Language & One-Click Log Export -->
+        <div class="glass-card">
+          <div class="card-title-row">
+            <h3 data-i18n="aboutCardTitle">关于与更新</h3>
+            <div class="seg-group" id="langSwitchGroup">
+              <button type="button" class="seg-pill active" data-lang="zh">中文</button>
+              <button type="button" class="seg-pill" data-lang="en">English</button>
+            </div>
+          </div>
+          <div class="info-grid" style="margin-top:0;">
+            <div class="info-box"><div class="label" data-i18n="aboutVersionLabel">版本与构建</div><div id="aboutVersionVal" class="val">v1.0.0</div></div>
+            <div class="info-box"><div class="label" data-i18n="aboutLicenseLabel">开源许可</div><div id="aboutLicenseVal" class="val">MIT</div></div>
+            <div class="info-box"><div class="label" data-i18n="aboutPrivacyLabel">隐私说明</div><div id="aboutPrivacyVal" class="val" data-i18n="aboutPrivacyVal">仅限本地同一 Wi-Fi，无云端中转</div></div>
+            <div class="info-box"><div class="label" data-i18n="aboutFeedbackLabel">反馈渠道</div><div id="aboutFeedbackVal" class="val" data-i18n="aboutFeedbackLocal">导出本地日志后发给开发者</div></div>
+          </div>
+          <div class="row" style="margin-top:14px;">
+            <button type="button" id="btnWebCheckUpdate" class="btn" data-i18n="btnCheckUpdate">检查更新</button>
+            <button type="button" id="btnExportLogs" class="btn" data-i18n="btnExportLogs">一键导出本地日志</button>
+            <button type="button" id="btnOpenOnboarding" class="btn" data-i18n="btnOpenOnboarding">查看新手引导</button>
+          </div>
+        </div>
+
+        <!-- Collapsible Advanced Settings (Technical Details) -->
+        <div class="glass-card">
+          <div class="card-title-row" style="margin-bottom:8px;">
+            <h3 data-i18n="moreOptionsTitle">更多选项与帮助</h3>
+          </div>
+
+          <details class="accordion" id="advancedDetails">
+            <summary data-i18n="advSummary">高级设置（连接参数与技术诊断）</summary>
+            <div class="accordion-body">
+              <div class="info-grid" id="techInfoGrid" style="margin-top:0;">
+                <div class="info-box"><div class="label" data-i18n="techWsLabel">连接通道状态</div><div id="techWsState" class="val" data-i18n="initializing">初始化中</div></div>
+                <div class="info-box"><div class="label" data-i18n="techStreamLabel">视频流与编码</div><div id="techStreamSpec" class="val" data-i18n="noActiveStream">暂无活动画面</div></div>
+                <div class="info-box"><div class="label" data-i18n="techAudioLabel">音频流格式</div><div id="techAudioSpec" class="val">48kHz Stereo PCM_S16LE</div></div>
+                <div class="info-box"><div class="label" data-i18n="techPortsLabel">局域网服务端口</div><div id="techPorts" class="val">HTTP/WS 18765 · UDP 18766</div></div>
+                <div class="info-box"><div class="label" data-i18n="techProtoLabel">传输协议</div><div id="techProto" class="val">QCF1 Low-Latency Frame v1</div></div>
+                <div class="info-box"><div class="label" data-i18n="techDeviceIdLabel">设备标识 ID</div><div id="techDeviceId" class="val">-</div></div>
+              </div>
+            </div>
+          </details>
+
+          <details class="accordion">
+            <summary data-i18n="faq1Q">常见问题：为什么画面一直是等待状态？</summary>
+            <div class="accordion-body" data-i18n="faq1A">
+              请在发送端（手机或 Quest）打开星链投屏，进入「投屏」页并点击「开始投屏本机画面」；确认系统弹出的屏幕共享权限已允许。如果长时间未更新，可在「投屏」页点击「更多 ▾ → 刷新画面」。
+            </div>
+          </details>
+
+          <details class="accordion">
+            <summary data-i18n="faq2Q">常见问题：为什么开启「远程反控」后点击没有反应？</summary>
+            <div class="accordion-body" data-i18n="faq2A">
+              请依次检查三项：1）当前浏览器已点击「添加设备」并由对方允许连接；2）被控设备已在「屏幕控制」页打开「允许其他设备操控本机」并启用系统无障碍权限；3）Quest 3 沉浸式 3D 游戏受系统限制不支持外部点击注入。
+            </div>
+          </details>
+
+          <details class="accordion">
+            <summary data-i18n="faq3Q">常见问题：如何用电视遥控器操作本页面？</summary>
+            <div class="accordion-body" data-i18n="faq3A">
+              使用遥控器方向键可在左侧导航、首页卡片、投屏工具栏与设备列表之间移动，高亮蓝框即为当前焦点，按「确认 / Enter」即可触发操作。
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MOBILE FIXED BOTTOM 5-TAB BAR (Phone <= 720px) -->
+  <nav class="mobile-tabbar" aria-label="移动端底部导航">
+    <button type="button" class="mobile-tab active" data-page="home">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10.7 2.6c.7-.6 1.9-.6 2.6 0l7.2 6.1c.6.5 1 1.3 1 2.1v8.4c0 1.3-1 2.3-2.3 2.3h-3.7c-.8 0-1.5-.7-1.5-1.5v-4.5c0-.6-.4-1-1-1h-2c-.6 0-1 .4-1 1V20c0 .8-.7 1.5-1.5 1.5H4.8c-1.3 0-2.3-1-2.3-2.3v-8.4c0-.8.4-1.6 1-2.1l7.2-6.1z"/></svg>
+      <span data-i18n="navHome">首页</span>
+    </button>
+    <button type="button" class="mobile-tab" data-page="cast">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="19" height="13" rx="2"/><path d="M8.5 20.5h7M12 17.5v3"/></svg>
+      <span data-i18n="navCast">投屏</span>
+    </button>
+    <button type="button" class="mobile-tab" data-page="handoff">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/><path d="M10 7h4M10 17h4"/></svg>
+      <span data-i18n="navHandoffShort">流转</span>
+    </button>
+    <button type="button" class="mobile-tab" data-page="control">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5.5" y="3" width="13" height="18" rx="2"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><path d="M10.5 17.5h3"/></svg>
+      <span data-i18n="navControlShort">控制</span>
+    </button>
+    <button type="button" class="mobile-tab" data-page="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span data-i18n="navSettings">设置</span>
+    </button>
+  </nav>
+</div>
+
+<!-- Unified Add Device Modal (One-Tap Primary + Collapsible PIN Fallback) -->
+<div id="addDeviceModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="addDeviceTitle">
+  <div class="modal-card">
+    <h3 id="addDeviceTitle" class="modal-title" data-i18n="addDeviceModalTitle">添加设备</h3>
+    <div class="modal-section">
+      <h4 data-i18n="oneTapTitle">一键请求连接（配对一次长期信任）</h4>
+      <p id="addDeviceHostHint" data-i18n="addDeviceModalDesc">点击下方按钮向目标设备发起连接请求，在目标设备弹窗点击「允许并记住」即可完成长期信任并自动续期，无需输入配对码。</p>
+    </div>
+    <div class="row" style="margin-top:12px;">
+      <label class="switch-control" id="modalWantControlWrap">
+        <input type="checkbox" id="modalWantControl" checked />
+        <span data-i18n="wantControlLabel">同时申请远程反控权限（需对方设备确认）</span>
+      </label>
+    </div>
+    <div class="row" style="margin-top:14px;">
+      <button type="button" id="btnModalOneTapPair" class="btn btn-primary" style="width:100%;" data-i18n="btnOneTapPair">一键请求连接（在目标设备点击允许即可）</button>
+    </div>
+    <details class="accordion" id="modalFallbackPinDetails" style="margin-top:14px;">
+      <summary data-i18n="fallbackPinSummary">无法点击确认？使用备用配对码</summary>
+      <div class="accordion-body">
+        <div class="row">
+          <input id="modalPinInput" type="text" maxlength="6" inputmode="numeric" placeholder="请输入目标设备屏幕上的 6 位数字配对码" data-i18n-placeholder="pinPlaceholder" />
+          <button type="button" id="btnModalPair" class="btn btn-primary" data-i18n="btnPairNow">验证配对</button>
+        </div>
+      </div>
+    </details>
+    <div class="row" style="justify-content:flex-end;margin-top:16px;">
+      <button type="button" id="btnCloseAddDevice" class="btn" data-i18n="btnClose">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- First-Launch Onboarding Modal -->
+<div id="onboardingModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="onboardingTitle">
+  <div class="modal-card">
+    <h3 id="onboardingTitle" class="modal-title" data-i18n="onboardTitle">欢迎使用星链投屏网页控制台</h3>
+    <div class="modal-section">
+      <h4 data-i18n="onboardStep1Title">1. 同一 Wi-Fi 直连</h4>
+      <p data-i18n="onboardStep1Body">请确保浏览器所在设备与 Quest / 手机 / 电视连接在同一路由器 Wi-Fi 下，且未开启访客网络或 AP 隔离。</p>
+    </div>
+    <div class="modal-section">
+      <h4 data-i18n="onboardStep2Title">2. 6 位安全配对码确认</h4>
+      <p data-i18n="onboardStep2Body">点击「添加设备」请求连接并在对方屏幕上点「允许并记住」，即可解锁实时观看、声音同步、远程反控与文件快传（无需手动输码）。</p>
+    </div>
+    <div class="modal-section">
+      <h4 data-i18n="onboardStep3Title">3. 平台能力边界说明</h4>
+      <p data-i18n="onboardStep3Body">Quest 沉浸式 3D 游戏仅支持观看不支持 2D 反控；DRM 受保护视频或安全密码界面录屏黑屏属系统安全保护机制。</p>
+    </div>
+    <div class="row" style="justify-content:flex-end;margin-top:16px;">
+      <button type="button" id="btnCloseOnboarding" class="btn btn-primary" data-i18n="onboardDoneBtn">我知道了，开始使用</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  /* ==================== PURE-JS OFFLINE SVG QR GENERATOR (Byte Mode, EC-L, V1-V6) ==================== */
+  const QrSvg = (() => {
+    const EXP = new Uint8Array(512);
+    const LOG = new Uint8Array(256);
+    for (let i = 0, x = 1; i < 255; i++) {
+      EXP[i] = x;
+      LOG[x] = i;
+      x <<= 1;
+      if (x & 0x100) x ^= 0x11D;
+    }
+    for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+
+    const VER_META = [
+      null,
+      { size: 21, dataCw: 19, ecCw: 7, align: [] },
+      { size: 25, dataCw: 34, ecCw: 10, align: [6, 18] },
+      { size: 29, dataCw: 55, ecCw: 15, align: [6, 22] },
+      { size: 33, dataCw: 80, ecCw: 20, align: [6, 26] },
+      { size: 37, dataCw: 108, ecCw: 26, align: [6, 30] },
+      { size: 41, dataCw: 136, ecCw: 18, blocks: 2, align: [6, 34] }
+    ];
+
+    function gfMul(a, b) {
+      return (a === 0 || b === 0) ? 0 : EXP[LOG[a] + LOG[b]];
+    }
+
+    function rsRemainder(data, ecCount) {
+      let gen = [1];
+      for (let i = 0; i < ecCount; i++) {
+        const next = new Array(gen.length + 1).fill(0);
+        const factor = EXP[i];
+        for (let j = 0; j < gen.length; j++) {
+          next[j] ^= gen[j];
+          next[j + 1] ^= gfMul(gen[j], factor);
+        }
+        gen = next;
+      }
+      const rem = new Uint8Array(ecCount);
+      for (let i = 0; i < data.length; i++) {
+        const coef = data[i] ^ rem[0];
+        for (let j = 0; j < ecCount - 1; j++) rem[j] = rem[j + 1];
+        rem[ecCount - 1] = 0;
+        if (coef !== 0) {
+          for (let j = 0; j < ecCount; j++) {
+            rem[j] ^= gfMul(gen[j + 1], coef);
+          }
+        }
+      }
+      return rem;
+    }
+
+    function encodeBytes(text) {
+      const bytes = Array.from(new TextEncoder().encode(text));
+      let ver = 1;
+      while (ver <= 6 && bytes.length + 2 > VER_META[ver].dataCw) ver++;
+      if (ver > 6) ver = 6;
+      const meta = VER_META[ver];
+      const maxPayload = meta.dataCw - 2;
+      const payload = bytes.slice(0, maxPayload);
+
+      const bits = [];
+      const pushBits = (val, len) => {
+        for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1);
+      };
+      pushBits(0b0100, 4); // Byte mode
+      pushBits(payload.length, 8);
+      for (const b of payload) pushBits(b, 8);
+      pushBits(0, Math.min(4, meta.dataCw * 8 - bits.length));
+      while (bits.length % 8 !== 0) bits.push(0);
+
+      const dataCw = [];
+      for (let i = 0; i < bits.length; i += 8) {
+        let byte = 0;
+        for (let b = 0; b < 8; b++) byte = (byte << 1) | bits[i + b];
+        dataCw.push(byte);
+      }
+      const pads = [0xEC, 0x11];
+      let pIdx = 0;
+      while (dataCw.length < meta.dataCw) {
+        dataCw.push(pads[pIdx++ & 1]);
+      }
+
+      const numBlocks = meta.blocks || 1;
+      const blockDataLen = Math.floor(meta.dataCw / numBlocks);
+      const dataBlocks = [];
+      const ecBlocks = [];
+      for (let b = 0; b < numBlocks; b++) {
+        const slice = dataCw.slice(b * blockDataLen, (b + 1) * blockDataLen);
+        dataBlocks.push(slice);
+        ecBlocks.push(Array.from(rsRemainder(slice, meta.ecCw)));
+      }
+      const codewords = [];
+      for (let i = 0; i < blockDataLen; i++) {
+        for (let b = 0; b < numBlocks; b++) codewords.push(dataBlocks[b][i]);
+      }
+      for (let i = 0; i < meta.ecCw; i++) {
+        for (let b = 0; b < numBlocks; b++) codewords.push(ecBlocks[b][i]);
+      }
+
+      const n = meta.size;
+      const grid = Array.from({ length: n }, () => new Int8Array(n)); // 0=empty, 1=light, 2=dark
+      const isFunc = Array.from({ length: n }, () => new Uint8Array(n));
+      const setMod = (r, c, dark, fn) => {
+        if (r < 0 || c < 0 || r >= n || c >= n) return;
+        grid[r][c] = dark ? 2 : 1;
+        if (fn) isFunc[r][c] = 1;
+      };
+
+      const drawFinder = (tr, tc) => {
+        for (let r = -1; r <= 7; r++) {
+          for (let c = -1; c <= 7; c++) {
+            const inside = r >= 0 && r <= 6 && c >= 0 && c <= 6;
+            const dark = inside && (
+              r === 0 || r === 6 || c === 0 || c === 6 ||
+              (r >= 2 && r <= 4 && c >= 2 && c <= 4)
+            );
+            setMod(tr + r, tc + c, dark, true);
+          }
+        }
+      };
+      drawFinder(0, 0);
+      drawFinder(0, n - 7);
+      drawFinder(n - 7, 0);
+
+      for (let i = 8; i < n - 8; i++) {
+        setMod(6, i, i % 2 === 0, true);
+        setMod(i, 6, i % 2 === 0, true);
+      }
+      setMod(n - 8, 8, true, true); // Dark module
+
+      if (meta.align.length >= 2) {
+        const c = meta.align[1];
+        for (let dr = -2; dr <= 2; dr++) {
+          for (let dc = -2; dc <= 2; dc++) {
+            const dark = Math.max(Math.abs(dr), Math.abs(dc)) !== 1;
+            setMod(c + dr, c + dc, dark, true);
+          }
+        }
+      }
+
+      // Reserve format info areas
+      for (let i = 0; i <= 8; i++) {
+        if (i !== 6) {
+          isFunc[8][i] = 1;
+          isFunc[i][8] = 1;
+        }
+      }
+      for (let i = 0; i < 8; i++) {
+        isFunc[8][n - 1 - i] = 1;
+        isFunc[n - 1 - i][8] = 1;
+      }
+
+      // Place data bits zig-zag with mask 0 ((r + c) % 2 === 0)
+      let bitIdx = 0;
+      const totalBits = codewords.length * 8;
+      for (let right = n - 1; right >= 1; right -= 2) {
+        if (right === 6) right = 5;
+        const upward = ((n - 1 - right) >> 1) % 2 === 0;
+        for (let step = 0; step < n; step++) {
+          const r = upward ? n - 1 - step : step;
+          for (let dx = 0; dx < 2; dx++) {
+            const c = right - dx;
+            if (isFunc[r][c]) continue;
+            let bit = 0;
+            if (bitIdx < totalBits) {
+              bit = (codewords[bitIdx >> 3] >>> (7 - (bitIdx & 7))) & 1;
+              bitIdx++;
+            }
+            if ((r + c) % 2 === 0) bit ^= 1; // Mask 0
+            setMod(r, c, bit === 1, false);
+          }
+        }
+      }
+
+      // Write Format Info for EC-L (01) + Mask 0 (000) -> 0b01000 -> BCH -> 0x77C4
+      const fmtBits = 0x77C4;
+      for (let i = 0; i <= 5; i++) setMod(8, i, ((fmtBits >>> (14 - i)) & 1) === 1, true);
+      setMod(8, 7, ((fmtBits >>> 8) & 1) === 1, true);
+      setMod(8, 8, ((fmtBits >>> 7) & 1) === 1, true);
+      setMod(7, 8, ((fmtBits >>> 6) & 1) === 1, true);
+      for (let i = 0; i <= 5; i++) setMod(5 - i, 8, ((fmtBits >>> (5 - i)) & 1) === 1, true);
+      for (let i = 0; i < 8; i++) setMod(8, n - 1 - i, ((fmtBits >>> i) & 1) === 1, true);
+      for (let i = 0; i < 7; i++) setMod(n - 1 - i, 8, ((fmtBits >>> (14 - i)) & 1) === 1, true);
+
+      const quiet = 3;
+      const dim = n + quiet * 2;
+      let path = "";
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          if (grid[r][c] === 2) {
+            path += `M${c + quiet},${r + quiet}h1v1h-1z`;
+          }
+        }
+      }
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${dim} ${dim}" role="img" aria-label="连接二维码"><rect width="${dim}" height="${dim}" fill="#FFFFFF" rx="2"/><path d="${path}" fill="#151B2C"/></svg>`;
+    }
+
+    return { render: encodeBytes };
+  })();
+
+  /* ==================== PROTOCOL & STATE ==================== */
+  const MAGIC = "QCF1";
+  const HEADER_SIZE = 24;
+  const FRAME_TYPE_VIDEO = 1;
+  const FRAME_TYPE_AUDIO = 2;
+  const CODEC_H264 = 1;
+  const CODEC_JPEG = 2;
+  const CODEC_PCM_S16LE = 3;
+  const FLAG_KEYFRAME = 0x01;
+  const FLAG_CODEC_CONFIG = 0x02;
+
+  const canvas = document.getElementById("screenCanvas");
+  const ctx = canvas.getContext("2d");
+  const stageWrap = document.getElementById("stageWrap");
+  const stageOverlay = document.getElementById("stageOverlay");
+  function setStageEmpty(isEmpty) {
+    stageOverlay.style.display = isEmpty ? "flex" : "none";
+    if (stageWrap) stageWrap.classList.toggle("is-empty", isEmpty);
+  }
+  const stageQrBox = document.getElementById("stageQrBox");
+  const stageUrlText = document.getElementById("stageUrlText");
+  const toggleRemoteControl = document.getElementById("toggleRemoteControl");
+  const remoteControlSwitchWrap = document.getElementById("remoteControlSwitchWrap");
+  const remoteControlBar = document.getElementById("remoteControlBar");
+  const moreMenuPopover = document.getElementById("moreMenuPopover");
+  const btnMoreMenu = document.getElementById("btnMoreMenu");
+  const btnRotateVideo = document.getElementById("btnRotateVideo");
+
+  const deviceBadge = document.getElementById("deviceBadge");
+  const streamBadge = document.getElementById("streamBadge");
+  const abrHudBadge = document.getElementById("abrHudBadge");
+  const castQuickSummary = document.getElementById("castQuickSummary");
+  const btnToggleAudio = document.getElementById("btnToggleAudio");
+  const statsText = document.getElementById("statsText");
+  const authBadge = document.getElementById("authBadge");
+  const handoffAuthBadge = document.getElementById("handoffAuthBadge");
+  const controlAuthBadge = document.getElementById("controlAuthBadge");
+  const castControlAuthBadge = document.getElementById("castControlAuthBadge");
+  const homeOnlinePeersVal = document.getElementById("homeOnlinePeersVal");
+  const homeSessionStateVal = document.getElementById("homeSessionStateVal");
+  const homeAuthStateVal = document.getElementById("homeAuthStateVal");
+  const sidebarDot = document.getElementById("sidebarDot");
+  const sidebarStatusText = document.getElementById("sidebarStatusText");
+  const mobileDot = document.getElementById("mobileDot");
+  const mobileStatusText = document.getElementById("mobileStatusText");
+  const targetControlStateBadge = document.getElementById("targetControlStateBadge");
+  const targetControlStateDesc = document.getElementById("targetControlStateDesc");
+  const infoSummary = document.getElementById("infoSummary");
+  const infoGrid = document.getElementById("infoGrid");
+  const techWsState = document.getElementById("techWsState");
+  const techStreamSpec = document.getElementById("techStreamSpec");
+  const techPorts = document.getElementById("techPorts");
+  const techDeviceId = document.getElementById("techDeviceId");
+  const toastEl = document.getElementById("toast");
+
+  let ws = null;
+  let wsAuthenticated = false;
+  let manualDisconnected = false;
+  let reconnectTimer = null;
+  let webClientId = localStorage.getItem("qc_web_client_id") || "";
+  if (!webClientId) {
+    webClientId = "web-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
+    localStorage.setItem("qc_web_client_id", webClientId);
+  }
+  let sessionToken = localStorage.getItem("qc_session_token") || "";
+  let deviceSecret = localStorage.getItem("qc_device_secret") || "";
+  let renewingDeviceAuth = false;
+  let lastControlErrorToastTs = 0;
+  let lastRttMs = 0;
+  let grantedPermissions = [];
+  let selectedDisplayMode = "MIRROR";
+  let remoteControlOn = false;
+  let videoRotationDeg = 0;
+  let videoW = 1280, videoH = 720;
+  let frameCount = 0, lastStatTs = performance.now(), currentFps = 0;
+  let droppedFramesWindow = 0;
+  let currentBitrateKbps = 0;
+  let lastShareUrl = "";
+  let lastInfo = null;
+  let lastPeers = [];
+
+  let audioCtx = null;
+  let audioEnabled = false;
+  let nextAudioTime = 0;
+  let audioFramesInWindow = 0;
+
+  let videoDecoder = null;
+  let spsPpsBytes = null;
+  let configuredCodecStr = "";
+  let jpegBusy = false;
+
+  let pushStream = null;
+  let pushTimer = null;
+  let pushVideo = null;
+  let pushCanvas = null;
+
+  /* ==================== I18N DICTIONARY & HELPER ==================== */
+  const I18N = {
+    zh: {
+      brand: "星链投屏",
+      pageTitle: "星链投屏 — 跨设备投屏与无缝流转",
+      navHome: "首页",
+      navCast: "投屏",
+      navHandoff: "应用流转",
+      navHandoffShort: "流转",
+      navControl: "屏幕控制",
+      navControlShort: "控制",
+      navSettings: "设置",
+      heroTitle: "跨设备投屏 · 无缝流转",
+      heroSubtitle: "让画面、应用与文件在 Quest 3、电视、电脑、手机之间自由流动",
+      nearbyLabel: "附近在线设备",
+      sessionLabel: "当前会话状态",
+      authLabel: "安全配对状态",
+      quickCastBtn: "一键投屏 / 快速连接",
+      bentoCastDesc: "观看实时投屏画面，或推送当前屏幕",
+      bentoHandoffDesc: "在设备间接续应用、网页与互传文件",
+      bentoControlDesc: "远程操控另一台设备与管理权限",
+      startControl: "开始控制",
+      castTitle: "投屏中心",
+      castSubtitle: "实时观看投屏画面，可随时开启远程反控或将本机画面反向推送到大屏",
+      connectingDevice: "正在连接设备...",
+      waitingCast: "等待投屏",
+      liveStageTitle: "实时投屏画面",
+      notConnected: "未连接设备",
+      qrCaption: "扫码直连星链投屏",
+      emptyGuideTitle: "等待设备开始投屏",
+      btnCopyUrl: "复制网址",
+      guideStep1: "确保手机、Quest 或电脑与当前设备连接同一 Wi-Fi",
+      guideStep2: "在发送端打开星链投屏，选择画质（流畅 / 高清 / 超清）",
+      guideStep3: "点击「开始投屏」，画面与声音将自动呈现于此",
+      btnEnableAudio: "开启声音",
+      btnMuteAudio: "静音",
+      labelRemoteControl: "远程反控",
+      btnFullscreen: "全屏观看",
+      btnPushScreen: "推送本机屏幕",
+      btnStopPush: "停止推流",
+      btnMore: "更多 ▾",
+      menuRefreshFrame: "刷新画面",
+      menuRotateFmt: "旋转画面 ({deg}°)",
+      menuReconnect: "重新连接",
+      menuDisconnect: "断开连接",
+      remoteControlBarTip: "远程反控已开启 — 可直接点击或拖拽画面操控",
+      keyBack: "← 返回",
+      keyHome: "⌂ 桌面",
+      keyRecents: "▢ 多任务",
+      keyEnter: "↵ 确认",
+      remoteTextPlaceholder: "输入文字并发送到远端当前输入框...",
+      btnSendText: "发送文字",
+      audioConnTitle: "声音与连接状态",
+      audioPending: "声音待开启",
+      audioOn: "声音已开启",
+      audioSyncing: "声音同步中",
+      castQuickSummaryIdle: "连接正常，投屏开始后将自动匹配清晰度（流畅 / 高清 / 超清）并同步声音。",
+      castQuickSummaryLive: "正在以「{tier}」画质实时接收画面，网络画质自动调节运行正常。",
+      btnEnterPin: "输入配对码",
+      btnAddDevice: "添加设备",
+      addDeviceModalTitle: "添加设备",
+      oneTapTitle: "一键请求连接（配对一次长期信任）",
+      addDeviceModalDesc: "点击下方按钮向目标设备发起连接请求，在目标设备弹窗点击「允许并记住」即可完成长期信任并自动续期，无需输入配对码。",
+      btnOneTapPair: "一键请求连接（在目标设备点击允许即可）",
+      fallbackPinSummary: "无法点击确认？使用备用配对码",
+      btnClose: "关闭",
+      toastControlHostDisabled: "被控端未开启「允许其他设备操控本机」",
+      toastControlHostNoAcc: "被控端未开启「星链投屏远程控制」无障碍服务",
+      toastControlNoPerm: "当前配对未授予远程控制权限，请点击「添加设备」重新申请反控",
+      toastControlNeedPairAction: "请先点击「添加设备」完成配对并授予反控权限",
+      toastAuthRenewed: "已使用长期信任凭证自动续期连接",
+      toastDeviceUntrusted: "对方已取消信任本浏览器，请点击「添加设备」重新配对",
+      btnControlSettings: "安全控制设置",
+      btnRefreshPeers: "刷新附近设备",
+      searchingPeers: "正在搜索附近设备...",
+      handoffTitle: "应用流转",
+      handoffSubtitle: "向已配对设备发送网页、同步剪贴板、互传文件或一键远程打开应用",
+      handoffUrlClipTitle: "网页与剪贴板流转",
+      handoffPairRequiredHint: "需先点击「添加设备」向对方请求连接并确认",
+      handoffInputPlaceholder: "输入网页链接或要同步的剪贴板文字...",
+      btnOpenUrl: "打开网页",
+      btnSyncClip: "同步剪贴板",
+      remoteAppsTitle: "远程应用启动",
+      modeMirror: "全屏镜像",
+      modeVirtual: "单应用独立窗口",
+      btnLoadApps: "刷新远程应用",
+      remoteAppsEmptyHint: "完成一次设备连接确认后，点击「刷新远程应用」即可浏览并一键打开对方应用。",
+      fileTransferTitle: "文件与安装包快传",
+      filesCountFmt: "已收 {count} 个",
+      btnRefreshList: "刷新列表",
+      dropzoneTitle: "拖拽文件或安装包到此处，或点击选择上传",
+      dropzoneSub: "同一 Wi-Fi 高速传输，发送到 Quest / 手机 / 电视后可一键打开或安装",
+      btnSelectFile: "选择文件发送",
+      filesPairHint: "配对后可查看、下载或清理对方已接收的文件。",
+      controlTitle: "屏幕控制",
+      controlSubtitle: "管理远程控制权限状态、执行安全急停，或一键进入可控设备的反控画面",
+      hostControlStateTitle: "被控端状态",
+      checkingState: "检测中...",
+      readingHostControl: "正在读取当前设备的远程控制状态...",
+      btnEnterControlCast: "进入画面并开启反控",
+      btnRefreshStatus: "刷新状态",
+      safetyStopTitle: "安全急停与断开控制",
+      alwaysControllable: "随时可控",
+      safetyStopDesc: "遇到异常操作时，可立即关闭本端远程反控、清除本地配对凭证并断开连接，随时恢复安全只读状态。",
+      btnEmergencyStop: "一键急停断开控制",
+      btnSafeReadOnly: "仅关闭反控开关",
+      controllablePeersTitle: "可控设备快捷入口",
+      searchingControllablePeers: "正在搜索附近可控制设备...",
+      controlBoundaryTip: "远程反控说明：点击上方任意设备将直接跳转至「投屏」页并自动开启远程反控开关。Quest 3 的 2D 面板应用、系统界面、Android 手机/平板与电视在开启无障碍服务后支持完整点击、滑动与导航；Quest 3 沉浸式 3D 游戏受系统安全机制保护仅支持观看。",
+      settingsTitle: "设置与安全配对",
+      settingsSubtitle: "输入目标设备屏幕显示的 6 位安全配对码，解锁远程反控与应用流转",
+      pinCardTitle: "6 位安全配对码",
+      pinCardHint: "同一 Wi-Fi 直连校验",
+      pinPlaceholder: "请输入目标设备屏幕上的 6 位数字配对码",
+      btnPairNow: "立即配对",
+      btnPairWaiting: "等待设备确认...",
+      wantControlLabel: "同时申请远程反控权限（需对方设备确认）",
+      currentDeviceTitle: "当前连接设备",
+      btnRefreshInfo: "刷新信息",
+      readingDeviceInfo: "正在读取设备状态...",
+      aboutCardTitle: "关于与更新",
+      aboutVersionLabel: "版本与构建",
+      aboutLicenseLabel: "开源许可",
+      aboutPrivacyLabel: "隐私说明",
+      aboutPrivacyVal: "仅限本地同一 Wi-Fi，无云端中转",
+      aboutFeedbackLabel: "反馈渠道",
+      aboutFeedbackLocal: "导出本地日志后发给开发者",
+      btnCheckUpdate: "检查更新",
+      btnExportLogs: "一键导出本地日志",
+      btnOpenOnboarding: "查看新手引导",
+      moreOptionsTitle: "更多选项与帮助",
+      advSummary: "高级设置（连接参数与技术诊断）",
+      techWsLabel: "连接通道状态",
+      techStreamLabel: "视频流与编码",
+      techAudioLabel: "音频流格式",
+      techPortsLabel: "局域网服务端口",
+      techProtoLabel: "传输协议",
+      techDeviceIdLabel: "设备标识 ID",
+      initializing: "初始化中",
+      noActiveStream: "暂无活动画面",
+      faq1Q: "常见问题：为什么画面一直是等待状态？",
+      faq1A: "请在发送端（手机或 Quest）打开星链投屏，进入「投屏」页并点击「开始投屏本机画面」；确认系统弹出的屏幕共享权限已允许。如果长时间未更新，可在「投屏」页点击「更多 ▾ → 刷新画面」。",
+      faq2Q: "常见问题：为什么开启「远程反控」后点击没有反应？",
+      faq2A: "请依次检查三项：1）当前浏览器已点击「添加设备」并由对方允许连接；2）被控设备已在「屏幕控制」页打开「允许其他设备操控本机」并启用系统无障碍权限；3）Quest 3 沉浸式 3D 游戏受系统限制不支持外部点击注入。",
+      faq3Q: "常见问题：如何用电视遥控器操作本页面？",
+      faq3A: "使用遥控器方向键可在左侧导航、首页卡片、投屏工具栏与设备列表之间移动，高亮蓝框即为当前焦点，按「确认 / Enter」即可触发操作。",
+      onboardTitle: "欢迎使用星链投屏网页控制台",
+      onboardStep1Title: "1. 同一 Wi-Fi 直连",
+      onboardStep1Body: "请确保浏览器所在设备与 Quest / 手机 / 电视连接在同一路由器 Wi-Fi 下，且未开启访客网络或 AP 隔离。",
+      onboardStep2Title: "2. 一键点击 + 对方允许确认",
+      onboardStep2Body: "点击「添加设备」请求连接并在对方屏幕上点「允许并记住」，即可解锁实时观看、声音同步、远程反控与文件快传（无需手动输码）。",
+      onboardStep3Title: "3. 平台能力边界说明",
+      onboardStep3Body: "Quest 沉浸式 3D 游戏仅支持观看不支持 2D 反控；DRM 受保护视频或安全密码界面录屏黑屏属系统安全保护机制。",
+      onboardDoneBtn: "我知道了，开始使用",
+      devQuest: "头显",
+      devTv: "电视",
+      devPhone: "手机",
+      devTablet: "平板",
+      devDesktop: "电脑",
+      devGeneric: "设备",
+      tierUltra: "超清",
+      tierHd: "高清",
+      tierSmooth: "流畅",
+      statusIdleReady: "待机就绪",
+      statusCasting: "正在投屏",
+      statusUnpaired: "未配对",
+      statusPaired: "已配对",
+      statusPendingPair: "待配对",
+      statusDisconnected: "已断开",
+      statusReconnecting: "正在重连",
+      statusReconnectingLine: "连接中断 · 重连中...",
+      statusReconnectingShort: "连接中断 · 重连中",
+      authPairedControl: "已配对 · 含反控",
+      authPairedView: "已配对 · 仅投屏/流转",
+      authHandoffReady: "已配对 · 可流转",
+      authControlReady: "已配对 · 可反控",
+      authControlDenied: "已配对 · 未授反控",
+      authCastNoControl: "未授予反控权限（需重新配对申请）",
+      authCastNeedPair: "未配对（需在设置页配对）",
+      peersCountFmt: "{count} 台设备",
+      infoCurrentHostFmt: "当前连接：{name}（{url}）",
+      infoLabelName: "设备名称",
+      infoLabelType: "设备类型",
+      infoLabelUrl: "局域网访问网址",
+      infoLabelControl: "远程反控权限",
+      infoLabelCastState: "投屏状态",
+      infoLabelClients: "当前在线连接",
+      infoControlReady: "已开启并就绪",
+      infoControlNeedAcc: "已开启（待开启无障碍）",
+      infoControlOff: "未开启",
+      infoCastLiveFmt: "正在投屏（{tier}）",
+      infoClientsFmt: "{count} 台",
+      infoReadFailed: "暂时无法读取设备信息，请检查 Wi-Fi 连接",
+      hostControlBadgeReady: "已就绪 · 支持反控",
+      hostControlDescReady: "{name} 已开启远程反控与无障碍服务。点击下方「进入画面并开启反控」即可直接操控。",
+      hostControlBadgeAcc: "待开启无障碍",
+      hostControlDescAcc: "{name} 已打开允许反控开关，但尚未在系统无障碍设置中启用「星链投屏远程控制服务」。",
+      hostControlBadgeView: "仅观看模式",
+      hostControlDescView: "{name} 当前未开启被控权限。如需远程操作，请在对方设备的「屏幕控制」页打开开关。",
+      controlPeersEmpty: "暂未发现可控制设备，请确保设备连接在同一 Wi-Fi 并已打开星链投屏。",
+      peerCurrentHostControl: "当前主机 · 支持反控",
+      peerCurrentHostEnter: "当前主机 · 点击进入并开启反控",
+      peerOnlineReady: "在线就绪",
+      peerSupportsControl: "支持反控",
+      peersEmpty: "附近暂未发现其他在线设备，可确保设备在同一 Wi-Fi 后点击刷新。",
+      peersLoadFailed: "刷新附近设备失败，请稍后重试",
+      btnConnect: "连接",
+      invalidAddress: "地址无效",
+      statsFmt: "{tier}画质 · {fps} 帧/秒",
+      streamBadgeLiveFmt: "实时投屏中（{tier}）",
+      statsNeedPair: "请点击「添加设备」向对方发起连接并确认",
+      techWsWaitingPair: "等待安全配对认证",
+      statsVerifying: "已连接，正在校验安全会话...",
+      techWsWaitingAuth: "WebSocket 已连接，等待 AUTH",
+      statsConnectedWait: "已连接，等待对方点击「开始投屏本机画面」",
+      techWsAuthed: "WebSocket 已认证",
+      statsPairExpired: "设备信任已失效，请点击「添加设备」重新连接",
+      techWsAuthFailed: "认证失败，已断开",
+      statsConnectedWaitShort: "已连接 · 等待对方点击「开始投屏本机画面」",
+      techWsManualClose: "WebSocket 已手动断开",
+      techWsReconnecting: "WebSocket 已断开，等待自动重连",
+      appsEmpty: "暂无可流转应用",
+      filesEmpty: "设备暂无已收文件，可拖拽或选择文件直接上传。",
+      fileKindApk: "安装包",
+      fileKindRegular: "文件",
+      fileMetaFromFmt: "{size} · 来自 {source}",
+      fileSourceNearby: "附近设备",
+      btnDownload: "下载",
+      btnDelete: "删除",
+      uploadSendingFmt: "正在发送 {name} ({size})...",
+      uploadProgressFmt: "发送中 {name} · {pct}% ({sent} / {total})",
+      uploadDoneFmt: "发送完成：{name}（可在对方设备一键打开或安装）",
+      uploadFailedCodeFmt: "发送失败（错误码 {code}）",
+      uploadNetError: "网络中断，文件发送未完成",
+      toastCopiedUrlFmt: "已复制网址：{url}",
+      toastCopyManual: "请手动复制网址",
+      toastNeedPairFirst: "请先点击「添加设备」向对方请求连接并确认",
+      toastControlNeedPair: "远程反控已展开，请先点击「添加设备」完成连接确认",
+      toastControlOn: "已开启远程反控，可直接点击或滑动画面",
+      toastControlOff: "已关闭远程反控，切换为安全观看模式",
+      toastReadOnlyOn: "已关闭本端远程反控开关",
+      toastEmergencyStop: "急停生效：已关闭反控、清除配对并断开连接",
+      toastKeyframeSent: "已请求刷新画面",
+      toastReconnecting: "正在重新连接设备...",
+      toastDisconnected: "已断开当前投屏连接",
+      toastNotConnectedRetry: "设备暂未连接，正在重试...",
+      toastInvalidPeerAddr: "目标设备地址无效，已拦截打开",
+      toastAudioOn: "已开启声音同步",
+      toastAudioFailedFmt: "浏览器声音初始化失败：{err}",
+      toastAudioMuted: "已静音",
+      toastPairExpired: "设备信任已失效，请点击「添加设备」重新连接",
+      toastFileReceivedFmt: "设备已收到文件：{name}",
+      toastActionFailed: "操作未成功",
+      toastViewOnlyTip: "当前为观看模式，打开下方「远程反控」开关即可操控画面",
+      toastRefreshedAuth: "已刷新权限状态",
+      toastRefreshingPeers: "正在刷新附近设备...",
+      toastTextSent: "已发送文字到远端",
+      toastPin6Digits: "请输入 6 位数字配对码",
+      toastPairOk: "配对成功！",
+      toastPairOkViewOnly: "配对成功（对方仅授予投屏/流转权限）",
+      toastPairRateLimitFmt: "尝试次数过多，请 {sec} 秒后重试",
+      toastPairFailedFmt: "配对失败：{err}",
+      toastPairBadPin: "配对码错误或被拒绝",
+      toastPairReqFailedFmt: "配对请求失败：{err}",
+      toastNeedPairApps: "请先点击「添加设备」完成连接确认",
+      toastLaunchedFmt: "已请求启动：{name}{mode}",
+      modeVirtualSuffix: "（单应用独立窗口）",
+      toastAppsLoadFailed: "读取远程应用列表失败",
+      toastNeedPairDownload: "请先点击「添加设备」完成连接确认",
+      toastDownloadFailedCodeFmt: "下载失败（状态码 {code}）",
+      toastDownloadFailedFmt: "下载失败：{err}",
+      toastFileDeletedFmt: "已删除 {name}",
+      toastNeedPairUpload: "请先点击「添加设备」完成连接确认后再发送文件",
+      toastUploadSuccessFmt: "文件发送成功：{name}",
+      toastUploadFailed: "文件发送失败",
+      toastUrlSent: "已发送网页链接到目标设备",
+      toastClipSent: "已同步剪贴板文字",
+      toastNeedPairPush: "请先点击「添加设备」完成连接确认后再推送屏幕",
+      toastPushUnsupported: "当前浏览器暂不支持共享屏幕",
+      toastPushStarted: "已开始向设备推送当前屏幕",
+      toastPushCancelled: "已取消屏幕共享",
+      toastPushStopped: "已停止屏幕推送",
+      toastNeedPairLogs: "请先点击「添加设备」完成连接确认后再导出本地日志",
+      toastLogsExported: "诊断日志已导出：questcast-android-logs.txt",
+      toastLogsFailed: "导出日志失败",
+      toastUpdateChecked: "当前主控端版本：",
+      toastUpdateHint: "（如需更新请在主机 App 设置页点击检查更新）",
+      clientNameWeb: "星链网页控制台",
+      handoffUrlTitle: "星链投屏网页流转",
+      defaultDeviceName: "星链投屏设备",
+      currentHostName: "当前连接设备"
+    },
+    en: {
+      brand: "StarLink Cast",
+      pageTitle: "StarLink Cast — Cross-Device Cast & Handoff",
+      navHome: "Home",
+      navCast: "Cast",
+      navHandoff: "Handoff",
+      navHandoffShort: "Handoff",
+      navControl: "Control",
+      navControlShort: "Control",
+      navSettings: "Settings",
+      heroTitle: "Cross-Device Cast & Handoff",
+      heroSubtitle: "Stream screens, apps, and files seamlessly across Quest 3, TV, PC, and Phone",
+      nearbyLabel: "Nearby Devices",
+      sessionLabel: "Session Status",
+      authLabel: "Pairing Status",
+      quickCastBtn: "Quick Cast / Connect",
+      bentoCastDesc: "Watch live cast stream or push this screen",
+      bentoHandoffDesc: "Continue apps, links, and transfer files",
+      bentoControlDesc: "Control another device and manage safety",
+      startControl: "Start Control",
+      castTitle: "Cast Center",
+      castSubtitle: "Watch live cast streams, toggle remote control, or push this screen to the host",
+      connectingDevice: "Connecting...",
+      waitingCast: "Waiting for Cast",
+      liveStageTitle: "Live Cast Stage",
+      notConnected: "Not Connected",
+      qrCaption: "Scan to Connect",
+      emptyGuideTitle: "Waiting for Screen Cast",
+      btnCopyUrl: "Copy URL",
+      guideStep1: "Ensure Phone, Quest, or PC is connected to the same Wi-Fi network",
+      guideStep2: "Open StarLink Cast on the sender and choose quality (Smooth / HD / Ultra)",
+      guideStep3: "Tap Start Casting to stream live video and audio here",
+      btnEnableAudio: "Enable Audio",
+      btnMuteAudio: "Mute",
+      labelRemoteControl: "Remote Control",
+      btnFullscreen: "Fullscreen",
+      btnPushScreen: "Push This Screen",
+      btnStopPush: "Stop Pushing",
+      btnMore: "More ▾",
+      menuRefreshFrame: "Refresh Frame",
+      menuRotateFmt: "Rotate ({deg}°)",
+      menuReconnect: "Reconnect",
+      menuDisconnect: "Disconnect",
+      remoteControlBarTip: "Remote Control Active — Click or drag on the stage to control",
+      keyBack: "← Back",
+      keyHome: "⌂ Home",
+      keyRecents: "▢ Recents",
+      keyEnter: "↵ Enter",
+      remoteTextPlaceholder: "Type text to send to remote input field...",
+      btnSendText: "Send Text",
+      audioConnTitle: "Audio & Connection",
+      audioPending: "Audio Muted",
+      audioOn: "Audio Ready",
+      audioSyncing: "Audio Syncing",
+      castQuickSummaryIdle: "Connected. Video quality (Smooth / HD / Ultra) and audio sync start automatically when casting begins.",
+      castQuickSummaryLive: "Receiving live {tier} video stream with automatic adaptive bitrate.",
+      btnEnterPin: "Enter PIN",
+      btnAddDevice: "Add Device",
+      addDeviceModalTitle: "Add Device",
+      oneTapTitle: "One-Tap Connect (Long-Term Trust)",
+      addDeviceModalDesc: "Click below to send a connection request to the host device. Tap Allow on the host to establish long-term trust with automatic renewal — no PIN needed.",
+      btnOneTapPair: "One-Tap Connect (Tap Allow on Target Device)",
+      fallbackPinSummary: "Can't tap Allow? Use Fallback 6-Digit PIN",
+      btnClose: "Close",
+      toastControlHostDisabled: "Remote control is disabled on the target device",
+      toastControlHostNoAcc: "Accessibility Service is not active on the target device",
+      toastControlNoPerm: "This pairing does not include remote control permission. Tap Add Device to re-pair.",
+      toastControlNeedPairAction: "Tap Add Device first to pair and grant remote control permission",
+      toastAuthRenewed: "Session silently renewed via trusted device credential",
+      toastDeviceUntrusted: "This browser was untrusted by the host. Tap Add Device to pair again.",
+      btnControlSettings: "Control Settings",
+      btnRefreshPeers: "Refresh Devices",
+      searchingPeers: "Searching for nearby devices...",
+      handoffTitle: "App Handoff",
+      handoffSubtitle: "Open links, sync clipboard, transfer files, or launch remote apps on paired devices",
+      handoffUrlClipTitle: "Link & Clipboard Handoff",
+      handoffPairRequiredHint: "Complete 6-digit PIN pairing in Settings first",
+      handoffInputPlaceholder: "Enter a URL or clipboard text to sync...",
+      btnOpenUrl: "Open URL",
+      btnSyncClip: "Sync Clipboard",
+      remoteAppsTitle: "Remote App Launcher",
+      modeMirror: "Full Mirror",
+      modeVirtual: "Single-App Window",
+      btnLoadApps: "Refresh Remote Apps",
+      remoteAppsEmptyHint: "After pairing with the 6-digit PIN, click Refresh Remote Apps to browse and launch apps.",
+      fileTransferTitle: "File & APK Fast Transfer",
+      filesCountFmt: "{count} received",
+      btnRefreshList: "Refresh List",
+      dropzoneTitle: "Drag files or APKs here, or click to upload",
+      dropzoneSub: "High-speed local Wi-Fi transfer; open or install received APKs on Quest / Phone / TV",
+      btnSelectFile: "Select File",
+      filesPairHint: "Pair first to view, download, or delete files on the host device.",
+      controlTitle: "Screen Control",
+      controlSubtitle: "Check host control status, trigger Emergency Stop, or jump into remote control",
+      hostControlStateTitle: "Host Control Status",
+      checkingState: "Checking...",
+      readingHostControl: "Reading host remote control status...",
+      btnEnterControlCast: "Open Stage with Control",
+      btnRefreshStatus: "Refresh Status",
+      safetyStopTitle: "Emergency Stop & Safety",
+      alwaysControllable: "Always Reversible",
+      safetyStopDesc: "Immediately disable remote control, clear local pairing token, and disconnect to return to read-only mode.",
+      btnEmergencyStop: "Emergency Stop",
+      btnSafeReadOnly: "Disable Control Only",
+      controllablePeersTitle: "Quick Control Devices",
+      searchingControllablePeers: "Searching for controllable devices...",
+      controlBoundaryTip: "Remote Control Notes: Clicking any device opens the Cast stage with remote control enabled. Quest 3 2D apps, system UI, phones, tablets, and TVs support full touch once Accessibility is enabled; immersive 3D VR games are view-only.",
+      settingsTitle: "Settings & Security",
+      settingsSubtitle: "Enter the 6-digit security PIN from the host device to unlock control and handoff",
+      pinCardTitle: "6-Digit Security PIN",
+      pinCardHint: "Same Wi-Fi direct verification",
+      pinPlaceholder: "Enter 6-digit PIN shown on target device",
+      btnPairNow: "Pair Now",
+      btnPairWaiting: "Waiting for host approval...",
+      wantControlLabel: "Also request remote control (requires host approval)",
+      currentDeviceTitle: "Connected Host Device",
+      btnRefreshInfo: "Refresh",
+      readingDeviceInfo: "Reading device status...",
+      aboutCardTitle: "About & Updates",
+      aboutVersionLabel: "Version & Build",
+      aboutLicenseLabel: "Open Source License",
+      aboutPrivacyLabel: "Privacy Policy",
+      aboutPrivacyVal: "Local Wi-Fi only, zero cloud relay",
+      aboutFeedbackLabel: "Feedback Channel",
+      aboutFeedbackLocal: "Export local logs and send to the developer",
+      btnCheckUpdate: "Check Update",
+      btnExportLogs: "Export Local Logs",
+      btnOpenOnboarding: "Onboarding Guide",
+      moreOptionsTitle: "Advanced & Help",
+      advSummary: "Advanced Settings (Connection & Diagnostics)",
+      techWsLabel: "WebSocket Channel",
+      techStreamLabel: "Video Stream & Codec",
+      techAudioLabel: "Audio Format",
+      techPortsLabel: "LAN Service Ports",
+      techProtoLabel: "Transport Protocol",
+      techDeviceIdLabel: "Device ID",
+      initializing: "Initializing",
+      noActiveStream: "No active stream",
+      faq1Q: "FAQ: Why is the stage stuck waiting for cast?",
+      faq1A: "Open StarLink Cast on your Phone or Quest, go to the Cast tab, tap Start Casting Screen, and allow the system screen capture prompt. If the frame stalls, use More ▾ -> Refresh Frame.",
+      faq2Q: "FAQ: Why don't remote clicks work when Remote Control is ON?",
+      faq2A: "Check three things: 1) Pair with the 6-digit PIN on Settings; 2) Enable Remote Control and Accessibility for StarLink Cast on the host; 3) Immersive 3D Quest VR games are view-only by OS design.",
+      faq3Q: "FAQ: How do I navigate this page with a TV remote?",
+      faq3A: "Use the D-Pad arrow keys to move focus across the sidebar, Bento cards, toolbar, and device list. The blue focus ring highlights the active control; press OK / Enter to activate.",
+      onboardTitle: "Welcome to StarLink Cast Web Receiver",
+      onboardStep1Title: "1. Same Wi-Fi Network",
+      onboardStep1Body: "Ensure this browser and your Quest / Phone / TV are on the same Wi-Fi router without Guest Network or AP Isolation.",
+      onboardStep2Title: "2. 6-Digit PIN & Local Approval",
+      onboardStep2Body: "Enter the 6-digit PIN on Settings and approve on the host device to unlock live view, audio sync, remote control, and file transfer.",
+      onboardStep3Title: "3. Platform Boundaries",
+      onboardStep3Body: "Immersive 3D Quest VR games are view-only without 2D remote touch injection; DRM video or secure screens appear black due to OS protection.",
+      onboardDoneBtn: "Got It, Start",
+      devQuest: "Headset",
+      devTv: "TV",
+      devPhone: "Phone",
+      devTablet: "Tablet",
+      devDesktop: "Desktop",
+      devGeneric: "Device",
+      tierUltra: "Ultra",
+      tierHd: "HD",
+      tierSmooth: "Smooth",
+      statusIdleReady: "Ready",
+      statusCasting: "Casting",
+      statusUnpaired: "Unpaired",
+      statusPaired: "Paired",
+      statusPendingPair: "PIN Needed",
+      statusDisconnected: "Disconnected",
+      statusReconnecting: "Reconnecting",
+      statusReconnectingLine: "Connection lost · Reconnecting...",
+      statusReconnectingShort: "Reconnecting",
+      authPairedControl: "Paired · With Control",
+      authPairedView: "Paired · View/Handoff",
+      authHandoffReady: "Paired · Ready",
+      authControlReady: "Paired · Control Ready",
+      authControlDenied: "Paired · No Control",
+      authCastNoControl: "Control not granted (re-pair with control)",
+      authCastNeedPair: "Unpaired (pair on Settings)",
+      peersCountFmt: "{count} online",
+      infoCurrentHostFmt: "Connected host: {name} ({url})",
+      infoLabelName: "Device Name",
+      infoLabelType: "Device Type",
+      infoLabelUrl: "LAN Browser URL",
+      infoLabelControl: "Remote Control",
+      infoLabelCastState: "Cast Status",
+      infoLabelClients: "Connected Clients",
+      infoControlReady: "Enabled & Ready",
+      infoControlNeedAcc: "Enabled (Accessibility Needed)",
+      infoControlOff: "Disabled",
+      infoCastLiveFmt: "Casting ({tier})",
+      infoClientsFmt: "{count} live",
+      infoReadFailed: "Unable to read host info; check your Wi-Fi connection",
+      hostControlBadgeReady: "Ready · Control Active",
+      hostControlDescReady: "{name} has Remote Control and Accessibility enabled. Click Open Stage with Control below.",
+      hostControlBadgeAcc: "Accessibility Needed",
+      hostControlDescAcc: "{name} enabled Remote Control, but StarLink Cast Accessibility Service is not active yet.",
+      hostControlBadgeView: "View Only",
+      hostControlDescView: "{name} currently has Remote Control disabled. Enable it on the host's Control tab.",
+      controlPeersEmpty: "No controllable devices found. Ensure devices are on the same Wi-Fi with StarLink Cast open.",
+      peerCurrentHostControl: "Current Host · Control Ready",
+      peerCurrentHostEnter: "Current Host · Click to Open Control",
+      peerOnlineReady: "Online",
+      peerSupportsControl: "Control Ready",
+      peersEmpty: "No other nearby devices found. Ensure devices are on the same Wi-Fi and click Refresh.",
+      peersLoadFailed: "Failed to refresh nearby devices",
+      btnConnect: "Connect",
+      invalidAddress: "Invalid Host",
+      statsFmt: "{tier} · {fps} fps",
+      streamBadgeLiveFmt: "Live ({tier})",
+      statsNeedPair: "Enter the 6-digit PIN in Settings to pair securely",
+      techWsWaitingPair: "Waiting for PIN pairing",
+      statsVerifying: "Connected, verifying session...",
+      techWsWaitingAuth: "WebSocket connected, awaiting AUTH",
+      statsConnectedWait: "Securely connected, waiting for screen stream",
+      techWsAuthed: "WebSocket authenticated",
+      statsPairExpired: "Pairing expired. Re-enter the 6-digit PIN in Settings.",
+      techWsAuthFailed: "Authentication failed, disconnected",
+      statsConnectedWaitShort: "Connected, waiting for cast",
+      techWsManualClose: "WebSocket manually disconnected",
+      techWsReconnecting: "WebSocket closed, waiting to reconnect",
+      appsEmpty: "No shareable apps available",
+      filesEmpty: "No received files yet. Drag or select a file to upload.",
+      fileKindApk: "APK",
+      fileKindRegular: "File",
+      fileMetaFromFmt: "{size} · From {source}",
+      fileSourceNearby: "Nearby Device",
+      btnDownload: "Download",
+      btnDelete: "Delete",
+      uploadSendingFmt: "Sending {name} ({size})...",
+      uploadProgressFmt: "Sending {name} · {pct}% ({sent} / {total})",
+      uploadDoneFmt: "Sent: {name} (ready to open or install on host)",
+      uploadFailedCodeFmt: "Upload failed (HTTP {code})",
+      uploadNetError: "Network interrupted; file upload incomplete",
+      toastCopiedUrlFmt: "Copied URL: {url}",
+      toastCopyManual: "Please copy the URL manually",
+      toastNeedPairFirst: "Enter the 6-digit security PIN first to connect",
+      toastControlNeedPair: "Remote control bar opened. Complete 6-digit PIN pairing first.",
+      toastControlOn: "Remote control enabled. Click or drag on the stage.",
+      toastControlOff: "Remote control disabled (safe view-only mode)",
+      toastReadOnlyOn: "Local remote control switch turned off",
+      toastEmergencyStop: "Emergency Stop: control disabled, token cleared, disconnected",
+      toastKeyframeSent: "Requested keyframe refresh",
+      toastReconnecting: "Reconnecting to host...",
+      toastDisconnected: "Disconnected from host",
+      toastNotConnectedRetry: "Not connected, retrying...",
+      toastInvalidPeerAddr: "Blocked invalid peer host address",
+      toastAudioOn: "Audio sync enabled",
+      toastAudioFailedFmt: "Failed to initialize browser audio: {err}",
+      toastAudioMuted: "Audio muted",
+      toastPairExpired: "Session expired. Please enter the 6-digit PIN again.",
+      toastFileReceivedFmt: "Host received file: {name}",
+      toastActionFailed: "Action failed",
+      toastViewOnlyTip: "View-only mode. Toggle Remote Control ON below to interact.",
+      toastRefreshedAuth: "Refreshed host status",
+      toastRefreshingPeers: "Refreshing nearby devices...",
+      toastTextSent: "Text sent to remote device",
+      toastPin6Digits: "Please enter a 6-digit PIN",
+      toastPairOk: "Paired successfully!",
+      toastPairOkViewOnly: "Paired (host granted view/handoff only)",
+      toastPairRateLimitFmt: "Too many attempts. Retry in {sec}s.",
+      toastPairFailedFmt: "Pairing failed: {err}",
+      toastPairBadPin: "Invalid PIN or rejected",
+      toastPairReqFailedFmt: "Pairing request failed: {err}",
+      toastNeedPairApps: "Enter the 6-digit PIN on Settings first",
+      toastLaunchedFmt: "Requested launch: {name}{mode}",
+      modeVirtualSuffix: " (Single-App Window)",
+      toastAppsLoadFailed: "Failed to load remote apps",
+      toastNeedPairDownload: "Pair with the 6-digit PIN on Settings first",
+      toastDownloadFailedCodeFmt: "Download failed (HTTP {code})",
+      toastDownloadFailedFmt: "Download failed: {err}",
+      toastFileDeletedFmt: "Deleted {name}",
+      toastNeedPairUpload: "Pair with the 6-digit PIN on Settings before sending files",
+      toastUploadSuccessFmt: "File sent: {name}",
+      toastUploadFailed: "File upload failed",
+      toastUrlSent: "URL sent to target device",
+      toastClipSent: "Clipboard text synced",
+      toastNeedPairPush: "Pair with the 6-digit PIN on Settings before pushing screen",
+      toastPushUnsupported: "Screen sharing is not supported in this browser",
+      toastPushStarted: "Started pushing this screen to host",
+      toastPushCancelled: "Screen sharing cancelled",
+      toastPushStopped: "Stopped pushing screen",
+      toastNeedPairLogs: "Please pair with the 6-digit PIN before exporting logs",
+      toastLogsExported: "Diagnostics exported: questcast-android-logs.txt",
+      toastLogsFailed: "Failed to export logs",
+      toastUpdateChecked: "Host app version: ",
+      toastUpdateHint: " (Use Check Update in the host Android/Desktop app to update)",
+      clientNameWeb: "StarLink Web Receiver",
+      handoffUrlTitle: "StarLink Web Handoff",
+      defaultDeviceName: "StarLink Cast Host",
+      currentHostName: "Connected Host"
+    }
+  };
+
+  let currentLang = localStorage.getItem("qc_web_lang") || "zh";
+  if (!I18N[currentLang]) currentLang = "zh";
+  let lastAbout = null;
+  let lastConnState = "online";
+  let lastConnTextKey = "statusIdleReady";
+
+  function t(key, vars) {
+    let str = (I18N[currentLang] && I18N[currentLang][key]) || I18N.zh[key] || key;
+    if (vars) {
+      for (const k of Object.keys(vars)) {
+        str = str.replaceAll("{" + k + "}", String(vars[k]));
+      }
+    }
+    return str;
+  }
+
+  /* ==================== STRICT PEER HOST & PORT VALIDATION (P1 #6) ==================== */
+  function isValidIpv4(host) {
+    const parts = host.split(".");
+    if (parts.length !== 4) return false;
+    for (const part of parts) {
+      if (!/^(0|[1-9]\d{0,2})$/.test(part)) return false;
+      const num = Number(part);
+      if (num < 0 || num > 255) return false;
+    }
+    return true;
+  }
+
+  function isValidIpv6(host) {
+    const raw = host.startsWith("[") && host.endsWith("]") ? host.slice(1, -1) : host;
+    if (!raw || raw.length > 45 || !raw.includes(":")) return false;
+    if (!/^[0-9a-fA-F:]+$/.test(raw)) return false;
+    const doubleColonCount = (raw.match(/::/g) || []).length;
+    if (doubleColonCount > 1) return false;
+    const groups = raw.split(":");
+    if (groups.length < 3 || groups.length > 8) return false;
+    return groups.every(g => g.length <= 4);
+  }
+
+  function isValidRfc1123Hostname(host) {
+    if (!host || host.length > 253) return false;
+    if (/^\d+(\.\d+)*$/.test(host)) return false;
+    const labels = host.split(".");
+    return labels.every(label =>
+      label.length >= 1 &&
+      label.length <= 63 &&
+      /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/.test(label)
+    );
+  }
+
+  function isValidPeerHost(host) {
+    if (typeof host !== "string") return false;
+    const trimmed = host.trim();
+    if (!trimmed) return false;
+    if (/[\s"'<>@/?#\\]/.test(trimmed)) return false;
+    if (/^javascript:/i.test(trimmed)) return false;
+    return isValidIpv4(trimmed) || isValidIpv6(trimmed) || isValidRfc1123Hostname(trimmed);
+  }
+
+  function buildSafePeerUrl(host, port, suffix = "") {
+    if (!isValidPeerHost(host)) return null;
+    const p = Number(port);
+    if (!Number.isInteger(p) || p < 1 || p > 65535) return null;
+    const trimmed = host.trim();
+    const formattedHost = trimmed.includes(":") && !trimmed.startsWith("[")
+      ? `[${trimmed}]`
+      : trimmed;
+    return `http://${formattedHost}:${p}${suffix}`;
+  }
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.style.display = "block";
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => { toastEl.style.display = "none"; }, 2600);
+  }
+
+  function friendlyDeviceType(raw) {
+    const type = String(raw || "").toUpperCase();
+    if (type === "QUEST") return t("devQuest");
+    if (type === "TV") return t("devTv");
+    if (type === "PHONE") return t("devPhone");
+    if (type === "TABLET") return t("devTablet");
+    if (type === "DESKTOP") return t("devDesktop");
+    return t("devGeneric");
+  }
+
+  function qualityTierLabel(h, fps) {
+    if (h >= 1080 && fps >= 48) return t("tierUltra");
+    if (h >= 1080) return t("tierHd");
+    return t("tierSmooth");
+  }
+
+  function escapeHtml(s) {
+    return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+  }
+
+  function renderStageQr(urlStr) {
+    if (!urlStr || urlStr === lastShareUrl) return;
+    lastShareUrl = urlStr;
+    stageUrlText.textContent = urlStr;
+    try {
+      stageQrBox.innerHTML = QrSvg.render(urlStr);
+    } catch (_) {
+      stageQrBox.textContent = urlStr;
+    }
+  }
+
+  function copyTextSafe(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => {
+        showToast(t("toastCopiedUrlFmt", { url: text }));
+      }).catch(() => fallbackCopy(text));
+    } else {
+      fallbackCopy(text);
+    }
+  }
+  function fallbackCopy(text) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      showToast(t("toastCopiedUrlFmt", { url: text }));
+    } catch (_) {
+      showToast(t("toastCopyManual"));
+    }
+    document.body.removeChild(ta);
+  }
+
+  /* ==================== NAVIGATION & TV REMOTE ACTIVATION ==================== */
+  function switchPage(pageId) {
+    closeMoreMenu();
+    document.querySelectorAll(".page").forEach(el => el.classList.remove("active"));
+    document.querySelectorAll(".nav-item, .mobile-tab").forEach(el => {
+      el.classList.toggle("active", el.dataset.page === pageId);
+    });
+    const target = document.getElementById("page-" + pageId);
+    if (target) target.classList.add("active");
+    const contentArea = document.querySelector(".content-area");
+    if (contentArea) contentArea.scrollTop = 0;
+  }
+
+  document.querySelectorAll(".nav-item, .mobile-tab").forEach(btn => {
+    btn.addEventListener("click", () => switchPage(btn.dataset.page));
+  });
+  document.querySelectorAll("[data-jump]").forEach(card => {
+    card.addEventListener("click", () => switchPage(card.dataset.jump));
+  });
+
+  const addDeviceModal = document.getElementById("addDeviceModal");
+  function openAddDeviceModal() {
+    if (!addDeviceModal) return;
+    const fallbackDetails = document.getElementById("modalFallbackPinDetails");
+    if (fallbackDetails) fallbackDetails.open = false;
+    addDeviceModal.classList.add("open");
+    const primaryBtn = document.getElementById("btnModalOneTapPair");
+    if (primaryBtn) setTimeout(() => primaryBtn.focus(), 50);
+  }
+  function closeAddDeviceModal() {
+    if (addDeviceModal) addDeviceModal.classList.remove("open");
+  }
+  document.getElementById("btnCloseAddDevice")?.addEventListener("click", closeAddDeviceModal);
+  addDeviceModal?.addEventListener("click", (e) => {
+    if (e.target === addDeviceModal) closeAddDeviceModal();
+  });
+
+  // TV remote Enter / Space keyboard support for role="button" elements
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      closeMoreMenu();
+      closeAddDeviceModal();
+      return;
+    }
+    if ((e.key === "Enter" || e.key === " ") && document.activeElement?.getAttribute("role") === "button") {
+      e.preventDefault();
+      document.activeElement.click();
+    }
+  });
+
+  document.getElementById("sidebarStatusBtn").addEventListener("click", () => switchPage("cast"));
+  document.getElementById("mobileStatusBtn").addEventListener("click", () => switchPage("cast"));
+  document.getElementById("btnHomeAddDevice")?.addEventListener("click", openAddDeviceModal);
+  document.getElementById("btnHandoffAddDevice")?.addEventListener("click", openAddDeviceModal);
+  document.getElementById("btnSettingsAddDevice")?.addEventListener("click", openAddDeviceModal);
+  document.getElementById("btnHomeQuickCast").addEventListener("click", () => {
+    if (!sessionToken && !deviceSecret) {
+      openAddDeviceModal();
+      showToast(t("toastNeedPairFirst"));
+      return;
+    }
+    switchPage("cast");
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      manualDisconnected = false;
+      connectWs();
+    }
+  });
+  document.getElementById("btnJumpPair").addEventListener("click", openAddDeviceModal);
+  document.getElementById("btnCastJumpPair").addEventListener("click", openAddDeviceModal);
+  document.getElementById("btnCastJumpControl").addEventListener("click", () => switchPage("control"));
+  document.getElementById("btnCopyStageUrl").addEventListener("click", () => copyTextSafe(stageUrlText.textContent));
+
+  /* ==================== REMOTE CONTROL IN-PAGE TOGGLE (GATED BY LIVE TARGET AUTH & ACCESSIBILITY) ==================== */
+  function showThrottledControlError(msg) {
+    const now = Date.now();
+    if (now - lastControlErrorToastTs < 10000) return;
+    lastControlErrorToastTs = now;
+    showToast(msg);
+  }
+
+  function getControlUnauthorizedReason() {
+    if (!sessionToken || !wsAuthenticated) {
+      return t("toastControlNeedPairAction");
+    }
+    if (grantedPermissions.length > 0 && !grantedPermissions.includes("REMOTE_CONTROL")) {
+      return t("toastControlNoPerm");
+    }
+    if (lastInfo) {
+      if (!lastInfo.controlEnabled) {
+        return t("toastControlHostDisabled");
+      }
+      if (lastInfo.accessibilityActive === false) {
+        return t("toastControlHostNoAcc");
+      }
+    }
+    return "";
+  }
+
+  function setRemoteControlMode(enabled, notify = false) {
+    if (enabled) {
+      const denyReason = getControlUnauthorizedReason();
+      if (denyReason) {
+        remoteControlOn = false;
+        toggleRemoteControl.checked = false;
+        remoteControlSwitchWrap.classList.remove("active");
+        remoteControlBar.classList.remove("visible");
+        canvas.classList.remove("control-active");
+        if (notify) showThrottledControlError(denyReason);
+        return false;
+      }
+    }
+    remoteControlOn = Boolean(enabled);
+    toggleRemoteControl.checked = remoteControlOn;
+    remoteControlSwitchWrap.classList.toggle("active", remoteControlOn);
+    remoteControlBar.classList.toggle("visible", remoteControlOn);
+    canvas.classList.toggle("control-active", remoteControlOn);
+    if (notify) {
+      showToast(remoteControlOn ? t("toastControlOn") : t("toastControlOff"));
+    }
+    return remoteControlOn;
+  }
+
+  toggleRemoteControl.addEventListener("change", () => {
+    setRemoteControlMode(toggleRemoteControl.checked, true);
+  });
+
+  document.getElementById("btnEnterControlCast").addEventListener("click", () => {
+    switchPage("cast");
+    setRemoteControlMode(true, true);
+  });
+
+  document.getElementById("btnSafeReadOnly").addEventListener("click", () => {
+    setRemoteControlMode(false, false);
+    showToast(t("toastReadOnlyOn"));
+  });
+
+  document.getElementById("btnWebEmergencyStop").addEventListener("click", () => {
+    setRemoteControlMode(false, false);
+    manualDisconnected = true;
+    clearTimeout(reconnectTimer);
+    if (ws) { try { ws.close(); } catch (_) {} }
+    setStageEmpty(true);
+    showToast(t("toastEmergencyStop"));
+  });
+
+  /* ==================== MORE POPOVER MENU ==================== */
+  function closeMoreMenu() {
+    moreMenuPopover.classList.remove("open");
+    btnMoreMenu.setAttribute("aria-expanded", "false");
+  }
+  btnMoreMenu.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const open = !moreMenuPopover.classList.contains("open");
+    moreMenuPopover.classList.toggle("open", open);
+    btnMoreMenu.setAttribute("aria-expanded", String(open));
+  });
+  document.addEventListener("click", (e) => {
+    if (!moreMenuPopover.contains(e.target) && e.target !== btnMoreMenu) {
+      closeMoreMenu();
+    }
+  });
+
+  document.getElementById("btnRefreshFrame").addEventListener("click", () => {
+    closeMoreMenu();
+    sendEnvelope("REQUEST_KEYFRAME");
+    showToast(t("toastKeyframeSent"));
+  });
+
+  function updateRotateBtnLabel() {
+    btnRotateVideo.textContent = t("menuRotateFmt", { deg: videoRotationDeg });
+  }
+
+  btnRotateVideo.addEventListener("click", () => {
+    videoRotationDeg = (videoRotationDeg + 90) % 360;
+    canvas.style.transform = videoRotationDeg === 0 ? "" : `rotate(${videoRotationDeg}deg)`;
+    updateRotateBtnLabel();
+    closeMoreMenu();
+  });
+
+  document.getElementById("btnReconnect").addEventListener("click", () => {
+    closeMoreMenu();
+    manualDisconnected = false;
+    connectWs();
+    fetchInfo();
+    fetchPeers();
+    showToast(t("toastReconnecting"));
+  });
+
+  document.getElementById("btnDisconnectWs").addEventListener("click", () => {
+    closeMoreMenu();
+    manualDisconnected = true;
+    clearTimeout(reconnectTimer);
+    if (ws) { try { ws.close(); } catch (_) {} }
+    setStageEmpty(true);
+    showToast(t("toastDisconnected"));
+  });
+
+  /* ==================== STATUS & AUTH UI ==================== */
+  function updateConnectionIndicators(state, textKey) {
+    lastConnState = state;
+    lastConnTextKey = textKey;
+    const text = t(textKey);
+    const online = state === "online";
+    sidebarDot.classList.toggle("offline", !online);
+    mobileDot.classList.toggle("offline", !online);
+    sidebarStatusText.textContent = text;
+    mobileStatusText.textContent = text;
+    homeSessionStateVal.textContent = text;
+    homeSessionStateVal.className = online ? "strip-val live" : "strip-val";
+  }
+
+  function updateAuthUi(authenticated) {
+    const hasControl = authenticated && (grantedPermissions.length === 0 || grantedPermissions.includes("REMOTE_CONTROL"));
+    const cls = authenticated ? "badge live" : "badge warn";
+    authBadge.textContent = authenticated ? (hasControl ? t("authPairedControl") : t("authPairedView")) : t("statusUnpaired");
+    authBadge.className = cls;
+    handoffAuthBadge.textContent = authenticated ? t("authHandoffReady") : t("statusUnpaired");
+    handoffAuthBadge.className = cls;
+    controlAuthBadge.textContent = authenticated ? (hasControl ? t("authControlReady") : t("authControlDenied")) : t("statusUnpaired");
+    controlAuthBadge.className = authenticated && hasControl ? "badge live" : "badge warn";
+    castControlAuthBadge.textContent = authenticated ? (hasControl ? t("authControlReady") : t("authCastNoControl")) : t("authCastNeedPair");
+    castControlAuthBadge.className = authenticated && hasControl ? "badge live" : "badge warn";
+    homeAuthStateVal.textContent = authenticated ? t("statusPaired") : t("statusUnpaired");
+    homeAuthStateVal.className = authenticated ? "strip-val live" : "strip-val indigo";
+  }
+
+  function sendEnvelope(type, payload = {}) {
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      showToast(t("toastNotConnectedRetry"));
+      return false;
+    }
+    ws.send(JSON.stringify({
+      type,
+      requestId: "web-" + Date.now(),
+      token: sessionToken || undefined,
+      payload
+    }));
+    return true;
+  }
+
+  /* ==================== INFO & PEERS FETCH ==================== */
+  function renderInfoDisplay(info) {
+    if (!info) return;
+    const hostIp = info.ipAddress || location.hostname;
+    const hostPort = info.httpPort || location.port || 18765;
+    const shareUrl = `http://${hostIp}:${hostPort}`;
+    renderStageQr(shareUrl);
+
+    const typeName = friendlyDeviceType(info.deviceType);
+    const devName = info.deviceName || t("defaultDeviceName");
+    deviceBadge.textContent = `${typeName} · ${devName}`;
+
+    infoSummary.textContent = t("infoCurrentHostFmt", { name: devName, url: shareUrl });
+    const controlText = info.controlEnabled
+      ? (info.accessibilityActive ? t("infoControlReady") : t("infoControlNeedAcc"))
+      : t("infoControlOff");
+    const castStateText = info.streaming
+      ? t("infoCastLiveFmt", { tier: qualityTierLabel(info.height || 720, info.fps || 30) })
+      : t("statusIdleReady");
+
+    infoGrid.innerHTML = `
+      <div class="info-box"><div class="label">${escapeHtml(t("infoLabelName"))}</div><div class="val">${escapeHtml(devName)}</div></div>
+      <div class="info-box"><div class="label">${escapeHtml(t("infoLabelType"))}</div><div class="val">${escapeHtml(typeName)}</div></div>
+      <div class="info-box"><div class="label">${escapeHtml(t("infoLabelUrl"))}</div><div class="val">${escapeHtml(shareUrl)}</div></div>
+      <div class="info-box"><div class="label">${escapeHtml(t("infoLabelControl"))}</div><div class="val">${escapeHtml(controlText)}</div></div>
+      <div class="info-box"><div class="label">${escapeHtml(t("infoLabelCastState"))}</div><div class="val">${escapeHtml(castStateText)}</div></div>
+      <div class="info-box"><div class="label">${escapeHtml(t("infoLabelClients"))}</div><div class="val">${escapeHtml(t("infoClientsFmt", { count: info.connectedClients ?? 0 }))}</div></div>
+    `;
+
+    // Update Control page status card
+    if (info.controlEnabled && info.accessibilityActive) {
+      targetControlStateBadge.textContent = t("hostControlBadgeReady");
+      targetControlStateBadge.className = "badge live";
+      targetControlStateDesc.textContent = t("hostControlDescReady", { name: devName });
+    } else if (info.controlEnabled) {
+      targetControlStateBadge.textContent = t("hostControlBadgeAcc");
+      targetControlStateBadge.className = "badge warn";
+      targetControlStateDesc.textContent = t("hostControlDescAcc", { name: devName });
+    } else {
+      targetControlStateBadge.textContent = t("hostControlBadgeView");
+      targetControlStateBadge.className = "badge warn";
+      targetControlStateDesc.textContent = t("hostControlDescView", { name: devName });
+    }
+
+    techPorts.textContent = `HTTP/WS ${hostPort} · UDP 18766`;
+    techDeviceId.textContent = info.deviceId || "-";
+    if (info.streaming) {
+      techStreamSpec.textContent = `${info.width || 1280}x${info.height || 720} · ${info.fps || 30}fps · ${info.codec || "H264"}`;
+    }
+  }
+
+  async function fetchInfo() {
+    try {
+      const res = await fetch("/api/info");
+      const info = await res.json();
+      lastInfo = info;
+      renderInfoDisplay(info);
+      renderControlPeers();
+    } catch (_) {
+      infoSummary.textContent = t("infoReadFailed");
+      renderStageQr(location.origin);
+    }
+  }
+
+  function renderControlPeers() {
+    const box = document.getElementById("controlPeersList");
+    const items = [];
+    if (lastInfo) {
+      items.push({
+        isCurrentHost: true,
+        deviceName: lastInfo.deviceName || t("currentHostName"),
+        deviceType: lastInfo.deviceType || "DEVICE",
+        ipAddress: lastInfo.ipAddress || location.hostname,
+        httpPort: lastInfo.httpPort || location.port || 18765,
+        streaming: Boolean(lastInfo.streaming),
+        controlEnabled: Boolean(lastInfo.controlEnabled)
+      });
+    }
+    lastPeers.forEach(p => items.push({ isCurrentHost: false, ...p }));
+
+    if (!items.length) {
+      box.innerHTML = `<div class="muted">${escapeHtml(t("controlPeersEmpty"))}</div>`;
+      return;
+    }
+
+    box.innerHTML = "";
+    items.forEach(p => {
+      const safeUrl = p.isCurrentHost ? "self" : buildSafePeerUrl(p.ipAddress, p.httpPort || 18765, "/?page=cast&control=1");
+      const card = document.createElement("div");
+      card.className = safeUrl ? "peer-item clickable" : "peer-item";
+      if (safeUrl) {
+        card.setAttribute("role", "button");
+        card.setAttribute("tabindex", "0");
+      }
+      const statusStr = p.isCurrentHost
+        ? (p.controlEnabled ? t("peerCurrentHostControl") : t("peerCurrentHostEnter"))
+        : `${p.streaming ? t("statusCasting") : t("peerOnlineReady")}${p.controlEnabled ? " · " + t("peerSupportsControl") : ""}`;
+      const actionBadge = safeUrl
+        ? `<span class="btn btn-primary" style="pointer-events:none;">${escapeHtml(t("startControl"))}</span>`
+        : `<span class="btn" aria-disabled="true" style="opacity:0.55;pointer-events:none;">${escapeHtml(t("invalidAddress"))}</span>`;
+      card.innerHTML = `
+        <div style="min-width:0;">
+          <div style="font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(p.deviceName)} <span class="muted">· ${escapeHtml(friendlyDeviceType(p.deviceType))}</span></div>
+          <div class="muted" style="margin-top:2px;">${escapeHtml(statusStr)}</div>
+        </div>
+        ${actionBadge}
+      `;
+      if (safeUrl) {
+        card.addEventListener("click", () => {
+          if (p.isCurrentHost) {
+            switchPage("cast");
+            setRemoteControlMode(true, true);
+          } else {
+            window.open(safeUrl, "_blank", "noopener,noreferrer");
+          }
+        });
+      }
+      box.appendChild(card);
+    });
+  }
+
+  function renderPeersList(peers) {
+    const container = document.getElementById("peersList");
+    homeOnlinePeersVal.textContent = t("peersCountFmt", { count: peers.length });
+    renderControlPeers();
+
+    if (!peers.length) {
+      container.innerHTML = `<div class="muted">${escapeHtml(t("peersEmpty"))}</div>`;
+      return;
+    }
+    container.innerHTML = "";
+    peers.forEach(p => {
+      const div = document.createElement("div");
+      div.className = "peer-item";
+      const safeUrl = buildSafePeerUrl(p.ipAddress, p.httpPort || 18765);
+      const linkHtml = safeUrl
+        ? `<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">${escapeHtml(t("btnConnect"))}</a>`
+        : `<span class="btn" aria-disabled="true" style="opacity:0.55;pointer-events:none;">${escapeHtml(t("invalidAddress"))}</span>`;
+      div.innerHTML = `
+        <div style="min-width:0;">
+          <div style="font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(p.deviceName)} <span class="muted">· ${escapeHtml(friendlyDeviceType(p.deviceType))}</span></div>
+          <div class="muted" style="margin-top:2px;">${escapeHtml(p.ipAddress)} · ${escapeHtml(p.streaming ? t("statusCasting") : t("peerOnlineReady"))}</div>
+        </div>
+        ${linkHtml}
+      `;
+      container.appendChild(div);
+    });
+  }
+
+  async function fetchPeers() {
+    const container = document.getElementById("peersList");
+    try {
+      const res = await fetch("/api/peers");
+      const data = await res.json();
+      const peers = data.peers || [];
+      lastPeers = peers;
+      renderPeersList(peers);
+    } catch (_) {
+      container.innerHTML = `<div class="muted">${escapeHtml(t("peersLoadFailed"))}</div>`;
+    }
+  }
+
+  /* ==================== VIDEO & AUDIO DECODER ==================== */
+  function parseAvcCodecString(spsBytes) {
+    for (let i = 0; i < spsBytes.length - 5; i++) {
+      let sc = 0;
+      if (spsBytes[i] === 0 && spsBytes[i+1] === 0 && spsBytes[i+2] === 1) sc = 3;
+      else if (spsBytes[i] === 0 && spsBytes[i+1] === 0 && spsBytes[i+2] === 0 && spsBytes[i+3] === 1) sc = 4;
+      if (sc > 0) {
+        const nalIdx = i + sc;
+        if ((spsBytes[nalIdx] & 0x1F) === 7 && nalIdx + 3 < spsBytes.length) {
+          const p = spsBytes[nalIdx + 1].toString(16).padStart(2, "0");
+          const c = spsBytes[nalIdx + 2].toString(16).padStart(2, "0");
+          const l = spsBytes[nalIdx + 3].toString(16).padStart(2, "0");
+          return `avc1.${p}${c}${l}`.toUpperCase();
+        }
+      }
+    }
+    return "avc1.42E01F";
+  }
+
+  function ensureH264Decoder(w, h) {
+    if (typeof VideoDecoder === "undefined") return false;
+    const codecStr = spsPpsBytes ? parseAvcCodecString(spsPpsBytes) : "avc1.42E01F";
+    if (videoDecoder && videoDecoder.state === "configured" && configuredCodecStr === codecStr) return true;
+    try { if (videoDecoder && videoDecoder.state !== "closed") videoDecoder.close(); } catch (_) {}
+    try {
+      videoDecoder = new VideoDecoder({
+        output: (frame) => {
+          if (canvas.width !== frame.displayWidth || canvas.height !== frame.displayHeight) {
+            canvas.width = frame.displayWidth;
+            canvas.height = frame.displayHeight;
+          }
+          ctx.drawImage(frame, 0, 0, canvas.width, canvas.height);
+          frame.close();
+          setStageEmpty(false);
+        },
+        error: () => { configuredCodecStr = ""; }
+      });
+      videoDecoder.configure({ codec: codecStr, codedWidth: w, codedHeight: h, optimizeForLatency: true });
+      configuredCodecStr = codecStr;
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function updateAudioAbrHud() {
+    const audioStr = audioEnabled ? (audioFramesInWindow > 0 ? t("audioSyncing") : t("audioOn")) : t("audioPending");
+    abrHudBadge.textContent = audioStr;
+    abrHudBadge.className = audioEnabled ? "badge live" : "badge";
+    btnToggleAudio.textContent = audioEnabled ? t("btnMuteAudio") : t("btnEnableAudio");
+    btnToggleAudio.className = audioEnabled ? "btn" : "btn btn-mint";
+  }
+
+  function playPcmS16LeFrame(sampleRateHz, channels, payload) {
+    if (!audioEnabled || !audioCtx) return;
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
+    }
+    const ch = Math.max(1, Math.min(2, channels || 2));
+    const totalSamples = Math.floor(payload.byteLength / 2);
+    const frameCountPerCh = Math.floor(totalSamples / ch);
+    if (frameCountPerCh <= 0) return;
+
+    const audioBuf = audioCtx.createBuffer(ch, frameCountPerCh, sampleRateHz || 48000);
+    const dv = new DataView(payload.buffer, payload.byteOffset, payload.byteLength);
+    for (let c = 0; c < ch; c++) {
+      const channelData = audioBuf.getChannelData(c);
+      for (let i = 0; i < frameCountPerCh; i++) {
+        const sample = dv.getInt16((i * ch + c) * 2, true);
+        channelData[i] = sample / 32768.0;
+      }
+    }
+
+    const now = audioCtx.currentTime;
+    if (nextAudioTime < now + 0.01 || nextAudioTime > now + 0.18) {
+      if (nextAudioTime > now + 0.18) droppedFramesWindow++;
+      nextAudioTime = now + 0.025;
+    }
+    const src = audioCtx.createBufferSource();
+    src.buffer = audioBuf;
+    src.connect(audioCtx.destination);
+    src.start(nextAudioTime);
+    nextAudioTime += audioBuf.duration;
+    audioFramesInWindow++;
+  }
+
+  btnToggleAudio.addEventListener("click", async () => {
+    if (!audioEnabled) {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!audioCtx && Ctx) {
+          audioCtx = new Ctx({ sampleRate: 48000 });
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          await audioCtx.resume();
+        }
+        audioEnabled = true;
+        nextAudioTime = 0;
+        showToast(t("toastAudioOn"));
+      } catch (e) {
+        showToast(t("toastAudioFailedFmt", { err: e.message }));
+      }
+    } else {
+      audioEnabled = false;
+      nextAudioTime = 0;
+      showToast(t("toastAudioMuted"));
+    }
+    updateAudioAbrHud();
+  });
+
+  function handleBinaryFrame(arrayBuffer) {
+    if (arrayBuffer.byteLength < HEADER_SIZE) return;
+    const view = new DataView(arrayBuffer);
+    const magic = String.fromCharCode(view.getUint8(0), view.getUint8(1), view.getUint8(2), view.getUint8(3));
+    if (magic !== MAGIC) return;
+
+    const frameType = view.getUint8(4);
+    const codec = view.getUint8(5);
+    const flags = view.getUint8(6);
+    const tsUs = Number(view.getBigInt64(8, false));
+    const w = view.getUint16(16, false);
+    const h = view.getUint16(18, false);
+    const payloadLen = view.getUint32(20, false);
+    if (HEADER_SIZE + payloadLen > arrayBuffer.byteLength) return;
+
+    const payload = new Uint8Array(arrayBuffer, HEADER_SIZE, payloadLen);
+
+    if (frameType === FRAME_TYPE_AUDIO && codec === CODEC_PCM_S16LE) {
+      playPcmS16LeFrame((w || 480) * 100, h || 2, payload);
+      return;
+    }
+    if (frameType !== FRAME_TYPE_VIDEO) return;
+
+    videoW = w || videoW;
+    videoH = h || videoH;
+
+    frameCount++;
+    const now = performance.now();
+    if (now - lastStatTs >= 1000) {
+      currentFps = Math.round((frameCount * 1000) / (now - lastStatTs));
+      frameCount = 0;
+      lastStatTs = now;
+      const tier = qualityTierLabel(videoH, currentFps);
+      const cname = codec === CODEC_H264 ? "H.264" : "JPEG";
+      const brSuffix = currentBitrateKbps > 0 ? ` · ${currentBitrateKbps} kbps` : "";
+
+      // Main UI: clean friendly localized labels
+      statsText.textContent = t("statsFmt", { tier, fps: currentFps });
+      streamBadge.textContent = t("streamBadgeLiveFmt", { tier });
+      streamBadge.className = "badge live";
+      castQuickSummary.textContent = t("castQuickSummaryLive", { tier });
+      updateConnectionIndicators("online", "statusCasting");
+
+      // Technical metrics tucked inside collapsible Advanced Settings
+      techStreamSpec.textContent = `${videoW}x${videoH} · ${currentFps}fps · ${cname}${brSuffix}`;
+      updateAudioAbrHud();
+      audioFramesInWindow = 0;
+    }
+
+    if (codec === CODEC_H264) {
+      if ((flags & FLAG_CODEC_CONFIG) !== 0) {
+        spsPpsBytes = new Uint8Array(payload);
+        ensureH264Decoder(videoW, videoH);
+        return;
+      }
+      if (!ensureH264Decoder(videoW, videoH)) return;
+      const isKey = (flags & FLAG_KEYFRAME) !== 0;
+      let chunkData = payload;
+      if (isKey && spsPpsBytes) {
+        chunkData = new Uint8Array(spsPpsBytes.length + payload.length);
+        chunkData.set(spsPpsBytes, 0);
+        chunkData.set(payload, spsPpsBytes.length);
+      }
+      try {
+        videoDecoder.decode(new EncodedVideoChunk({ type: isKey ? "key" : "delta", timestamp: tsUs, data: chunkData }));
+      } catch (_) {
+        droppedFramesWindow++;
+        if (!isKey) sendEnvelope("REQUEST_KEYFRAME");
+      }
+    } else if (codec === CODEC_JPEG) {
+      if (jpegBusy) {
+        droppedFramesWindow++;
+        return;
+      }
+      jpegBusy = true;
+      const blob = new Blob([payload], { type: "image/jpeg" });
+      createImageBitmap(blob).then(bmp => {
+        if (canvas.width !== bmp.width || canvas.height !== bmp.height) {
+          canvas.width = bmp.width;
+          canvas.height = bmp.height;
+        }
+        ctx.drawImage(bmp, 0, 0);
+        bmp.close();
+        setStageEmpty(false);
+      }).catch(() => { droppedFramesWindow++; }).finally(() => { jpegBusy = false; });
+    }
+  }
+
+  /* ==================== LONG-TERM CREDENTIAL SILENT RENEWAL (/api/pair/auth-device) ==================== */
+  async function renewSessionWithDeviceSecret() {
+    if (!deviceSecret || renewingDeviceAuth) return false;
+    renewingDeviceAuth = true;
+    try {
+      const res = await fetch("/api/pair/auth-device", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          deviceId: webClientId,
+          clientId: webClientId,
+          deviceSecret,
+          clientName: t("clientNameWeb"),
+          clientType: "WEB"
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok && data.sessionToken) {
+        sessionToken = data.sessionToken;
+        grantedPermissions = Array.isArray(data.permissions) ? data.permissions : grantedPermissions;
+        localStorage.setItem("qc_session_token", sessionToken);
+        updateAuthUi(true);
+        return true;
+      }
+      if (res.status === 401 || data.code === "DEVICE_UNTRUSTED") {
+        deviceSecret = "";
+        sessionToken = "";
+        grantedPermissions = [];
+        localStorage.removeItem("qc_device_secret");
+        localStorage.removeItem("qc_session_token");
+        updateAuthUi(false);
+        showToast(t("toastDeviceUntrusted"));
+      }
+      return false;
+    } catch (_) {
+      return false;
+    } finally {
+      renewingDeviceAuth = false;
+    }
+  }
+
+  /* ==================== WEBSOCKET CONNECTION WITH STRICT AUTH GATE ==================== */
+  async function connectWs() {
+    clearTimeout(reconnectTimer);
+    if (ws) { try { ws.close(); } catch (_) {} ws = null; }
+    wsAuthenticated = false;
+
+    if (!sessionToken && deviceSecret) {
+      await renewSessionWithDeviceSecret();
+    }
+
+    if (!sessionToken) {
+      statsText.textContent = t("statsNeedPair");
+      techWsState.textContent = t("techWsWaitingPair");
+      updateConnectionIndicators("offline", "statusPendingPair");
+      streamBadge.textContent = t("statusPendingPair");
+      streamBadge.className = "badge warn";
+      return;
+    }
+
+    const proto = location.protocol === "https:" ? "wss:" : "ws:";
+    ws = new WebSocket(`${proto}//${location.host}/ws`);
+    ws.binaryType = "arraybuffer";
+
+    ws.onopen = () => {
+      wsAuthenticated = false;
+      statsText.textContent = t("statsVerifying");
+      techWsState.textContent = t("techWsWaitingAuth");
+      sendEnvelope("AUTH", { token: sessionToken });
+    };
+
+    ws.onmessage = async (ev) => {
+      if (typeof ev.data === "string") {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg.type === "AUTH_OK") {
+            wsAuthenticated = true;
+            if (Array.isArray(msg.payload?.permissions)) {
+              grantedPermissions = msg.payload.permissions;
+            }
+            updateAuthUi(true);
+            statsText.textContent = t("statsConnectedWait");
+            techWsState.textContent = t("techWsAuthed");
+            updateConnectionIndicators("online", "statusIdleReady");
+            sendEnvelope("HELLO");
+            sendEnvelope("PING", { ts: Date.now() });
+            sendEnvelope("STREAM_START", { role: "VIEWER", codec: "H264", width: 1280, height: 720, fps: 30, audio: true });
+            loadFiles();
+          } else if (msg.type === "AUTH_FAIL") {
+            wsAuthenticated = false;
+            sessionToken = "";
+            localStorage.removeItem("qc_session_token");
+            if (deviceSecret) {
+              const renewed = await renewSessionWithDeviceSecret();
+              if (renewed) {
+                connectWs();
+                return;
+              }
+            }
+            grantedPermissions = [];
+            updateAuthUi(false);
+            statsText.textContent = t("statsPairExpired");
+            techWsState.textContent = t("techWsAuthFailed");
+            updateConnectionIndicators("offline", "statusPendingPair");
+            streamBadge.textContent = t("statusPendingPair");
+            streamBadge.className = "badge warn";
+            showToast(t("toastPairExpired"));
+          } else if (msg.type === "PONG") {
+            const sentTs = Number(msg.payload?.ts || 0);
+            if (sentTs > 0) {
+              const rtt = Math.round(Date.now() - sentTs);
+              if (rtt >= 0 && rtt < 60000) lastRttMs = rtt;
+            }
+          } else if (msg.type === "PING") {
+            sendEnvelope("PONG", msg.payload || {});
+          } else if (msg.type === "STREAM_ADJUST") {
+            currentBitrateKbps = msg.payload?.targetBitrateKbps || currentBitrateKbps;
+            updateAudioAbrHud();
+          } else if (msg.type === "HANDOFF_FILE_RECEIVED") {
+            const fname = msg.payload?.fileName || t("fileKindRegular");
+            showToast(t("toastFileReceivedFmt", { name: fname }));
+            loadFiles();
+          } else if (msg.type === "ERROR") {
+            const code = msg.payload?.code || "";
+            const errMsg = msg.payload?.message || t("toastActionFailed");
+            if (code === "CONTROL_DISABLED" || code === "ACCESSIBILITY_INACTIVE" || code === "PERMISSION_DENIED") {
+              setRemoteControlMode(false, false);
+              showThrottledControlError(errMsg);
+            } else {
+              showToast(errMsg);
+            }
+          } else if (msg.type === "STATUS_UPDATE") {
+            if (msg.payload && typeof msg.payload === "object") {
+              lastInfo = Object.assign({}, lastInfo || {}, msg.payload);
+              renderInfoDisplay(lastInfo);
+              if (remoteControlOn && getControlUnauthorizedReason()) {
+                setRemoteControlMode(false, false);
+              }
+            }
+            if (msg.payload?.bitrateKbps) {
+              currentBitrateKbps = msg.payload.bitrateKbps;
+              updateAudioAbrHud();
+            }
+            if (msg.payload && (msg.payload.streaming === false || msg.payload.streamEnded)) {
+              try { ctx.clearRect(0, 0, canvas.width, canvas.height); } catch (_) {}
+              setStageEmpty(true);
+              const ended = Boolean(msg.payload.streamEnded);
+              streamBadge.textContent = ended ? "对方已结束投屏" : t("waitingCast");
+              streamBadge.className = "badge warn";
+              statsText.textContent = ended ? "对方已结束投屏" : t("statsConnectedWaitShort");
+              updateConnectionIndicators("online", "statusIdleReady");
+            }
+            if (msg.payload?.message) {
+              showToast(msg.payload.message);
+            }
+          }
+        } catch (_) {}
+      } else if (ev.data instanceof ArrayBuffer) {
+        handleBinaryFrame(ev.data);
+      }
+    };
+
+    ws.onclose = () => {
+      wsAuthenticated = false;
+      if (manualDisconnected) {
+        statsText.textContent = t("notConnected");
+        techWsState.textContent = t("techWsManualClose");
+        updateConnectionIndicators("offline", "notConnected");
+        streamBadge.textContent = t("statusDisconnected");
+        streamBadge.className = "badge warn";
+      } else if (!sessionToken) {
+        statsText.textContent = t("statsNeedPair");
+        techWsState.textContent = t("techWsWaitingPair");
+        updateConnectionIndicators("offline", "statusPendingPair");
+        streamBadge.textContent = t("statusPendingPair");
+        streamBadge.className = "badge warn";
+      } else {
+        statsText.textContent = t("statusReconnectingLine");
+        techWsState.textContent = t("techWsReconnecting");
+        updateConnectionIndicators("offline", "statusReconnectingShort");
+        streamBadge.textContent = t("statusReconnecting");
+        streamBadge.className = "badge warn";
+        reconnectTimer = setTimeout(() => {
+          if (!manualDisconnected && sessionToken) connectWs();
+        }, 3000);
+      }
+    };
+  }
+
+  /* ==================== POINTER & KEYBOARD CONTROL (GATED BY 远程反控 TOGGLE) ==================== */
+  function getNormalizedCoords(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const viewAspect = rect.width / rect.height;
+    const vidAspect = videoW / videoH;
+    let fitL = rect.left, fitT = rect.top, fitW = rect.width, fitH = rect.height;
+    if (vidAspect > viewAspect) {
+      fitH = rect.width / vidAspect;
+      fitT = rect.top + (rect.height - fitH) / 2;
+    } else {
+      fitW = rect.height * vidAspect;
+      fitL = rect.left + (rect.width - fitW) / 2;
+    }
+    return {
+      nx: Math.min(1, Math.max(0, (clientX - fitL) / fitW)),
+      ny: Math.min(1, Math.max(0, (clientY - fitT) / fitH))
+    };
+  }
+
+  function sendControlInputSafe(payload) {
+    const denyReason = getControlUnauthorizedReason();
+    if (denyReason) {
+      setRemoteControlMode(false, false);
+      showThrottledControlError(denyReason);
+      return false;
+    }
+    return sendEnvelope("CONTROL_INPUT", payload);
+  }
+
+  let pointerDown = null;
+  canvas.addEventListener("pointerdown", (e) => {
+    if (!remoteControlOn) {
+      showThrottledControlError(t("toastViewOnlyTip"));
+      return;
+    }
+    const denyReason = getControlUnauthorizedReason();
+    if (denyReason) {
+      setRemoteControlMode(false, false);
+      showThrottledControlError(denyReason);
+      return;
+    }
+    canvas.setPointerCapture(e.pointerId);
+    const p = getNormalizedCoords(e.clientX, e.clientY);
+    pointerDown = { x: e.clientX, y: e.clientY, nx: p.nx, ny: p.ny, ts: performance.now() };
+  });
+  canvas.addEventListener("pointerup", (e) => {
+    if (!pointerDown || !remoteControlOn) return;
+    const p2 = getNormalizedCoords(e.clientX, e.clientY);
+    const dist = Math.hypot(e.clientX - pointerDown.x, e.clientY - pointerDown.y);
+    const dur = Math.max(40, Math.round(performance.now() - pointerDown.ts));
+    if (dist > 14) {
+      sendControlInputSafe({ action: "SWIPE", nx: pointerDown.nx, ny: pointerDown.ny, nx2: p2.nx, ny2: p2.ny, durationMs: Math.min(dur, 1200) });
+    } else if (dur >= 450) {
+      sendControlInputSafe({ action: "LONG_PRESS", nx: pointerDown.nx, ny: pointerDown.ny, durationMs: Math.min(dur, 2000) });
+    } else {
+      sendControlInputSafe({ action: "TAP", nx: pointerDown.nx, ny: pointerDown.ny, durationMs: 50 });
+    }
+    pointerDown = null;
+  });
+  canvas.addEventListener("wheel", (e) => {
+    if (!remoteControlOn) return;
+    e.preventDefault();
+    const p = getNormalizedCoords(e.clientX, e.clientY);
+    sendControlInputSafe({ action: "SCROLL", nx: p.nx, ny: p.ny, deltaX: e.deltaX, deltaY: e.deltaY });
+  }, { passive: false });
+
+  document.querySelectorAll("button[data-key]").forEach(btn => {
+    btn.addEventListener("click", () => sendControlInputSafe({ action: "KEY_EVENT", keyCode: btn.dataset.key }));
+  });
+
+  document.getElementById("btnRefreshInfo").addEventListener("click", fetchInfo);
+  document.getElementById("btnRefreshControlInfo").addEventListener("click", () => { fetchInfo(); showToast(t("toastRefreshedAuth")); });
+  document.getElementById("btnRefreshPeers").addEventListener("click", () => { fetchPeers(); showToast(t("toastRefreshingPeers")); });
+  document.getElementById("btnRefreshControlPeers").addEventListener("click", () => { fetchPeers(); showToast(t("toastRefreshingPeers")); });
+  document.getElementById("btnFullscreen").addEventListener("click", () => {
+    const el = document.getElementById("stageWrap");
+    if (!document.fullscreenElement) el.requestFullscreen?.();
+    else document.exitFullscreen?.();
+  });
+
+  document.getElementById("btnSendText").addEventListener("click", () => {
+    const el = document.getElementById("remoteTextInput");
+    if (!el.value) return;
+    if (sendControlInputSafe({ action: "TEXT_INPUT", text: el.value })) {
+      el.value = "";
+      showToast(t("toastTextSent"));
+    }
+  });
+
+  /* ==================== UNIFIED ADD DEVICE PAIRING, APPS & FILE TRANSFER ==================== */
+  async function submitWebPairRequest(mode, pin, triggerBtn, idleLabelKey) {
+    const pinEl = document.getElementById("modalPinInput");
+    const wantControl = Boolean(document.getElementById("modalWantControl")?.checked);
+    const btnOneTap = document.getElementById("btnModalOneTapPair");
+    const btnPin = document.getElementById("btnModalPair");
+    if (btnOneTap) btnOneTap.disabled = true;
+    if (btnPin) btnPin.disabled = true;
+    if (triggerBtn) triggerBtn.textContent = t("btnPairWaiting");
+    try {
+      const res = await fetch("/api/pair/request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode,
+          clientId: webClientId,
+          clientName: t("clientNameWeb"),
+          clientType: "WEB",
+          pin: mode === "PIN" ? pin : "",
+          wantControl
+        })
+      });
+      const data = await res.json();
+      if (data.ok && data.sessionToken) {
+        sessionToken = data.sessionToken;
+        grantedPermissions = Array.isArray(data.permissions) ? data.permissions : [];
+        localStorage.setItem("qc_session_token", sessionToken);
+        if (data.deviceSecret) {
+          deviceSecret = data.deviceSecret;
+          localStorage.setItem("qc_device_secret", deviceSecret);
+        }
+        if (pinEl) pinEl.value = "";
+        closeAddDeviceModal();
+        updateAuthUi(true);
+        manualDisconnected = false;
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          sendEnvelope("AUTH", { token: sessionToken });
+        } else {
+          connectWs();
+        }
+        const gotControl = grantedPermissions.includes("REMOTE_CONTROL");
+        showToast(wantControl && !gotControl ? t("toastPairOkViewOnly") : t("toastPairOk"));
+        loadApps();
+        loadFiles();
+      } else if (res.status === 429 || data.retryAfterMs > 0) {
+        const sec = Math.max(1, Math.ceil((data.retryAfterMs || 2000) / 1000));
+        showToast(t("toastPairRateLimitFmt", { sec }));
+      } else {
+        showToast(t("toastPairFailedFmt", { err: data.error || t("toastPairBadPin") }));
+      }
+    } catch (e) {
+      showToast(t("toastPairReqFailedFmt", { err: e.message }));
+    } finally {
+      if (btnOneTap) btnOneTap.disabled = false;
+      if (btnPin) btnPin.disabled = false;
+      if (triggerBtn) triggerBtn.textContent = t(idleLabelKey);
+    }
+  }
+
+  document.getElementById("btnModalOneTapPair").addEventListener("click", async () => {
+    const btn = document.getElementById("btnModalOneTapPair");
+    await submitWebPairRequest("ONE_TAP", "", btn, "btnOneTapPair");
+  });
+
+  document.getElementById("btnModalPair").addEventListener("click", async () => {
+    const pinEl = document.getElementById("modalPinInput");
+    const btnPair = document.getElementById("btnModalPair");
+    const pin = pinEl.value.trim();
+    if (pin.length !== 6) { showToast(t("toastPin6Digits")); return; }
+    await submitWebPairRequest("PIN", pin, btnPair, "btnPairNow");
+  });
+
+  async function loadApps() {
+    if (!sessionToken && deviceSecret) await renewSessionWithDeviceSecret();
+    if (!sessionToken) { showToast(t("toastNeedPairApps")); openAddDeviceModal(); return; }
+    const box = document.getElementById("appsContainer");
+    const grads = [
+      "linear-gradient(135deg,#677BFF,#7C5CFF)",
+      "linear-gradient(135deg,#2BE0A5,#18C19B)",
+      "linear-gradient(135deg,#4F8BFF,#5E6CFF)"
+    ];
+    try {
+      const res = await fetch("/api/apps", { headers: { "X-Cast-Token": sessionToken } });
+      const data = await res.json();
+      const apps = data.apps || [];
+      if (!apps.length) {
+        box.innerHTML = `<div class="muted" style="grid-column:1/-1;">${escapeHtml(t("appsEmpty"))}</div>`;
+        return;
+      }
+      box.innerHTML = "";
+      apps.forEach((app, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "app-chip";
+        const initial = (app.appName || app.packageName || "A").trim().charAt(0).toUpperCase();
+        btn.innerHTML = `
+          <div class="app-avatar" style="background:${grads[idx % grads.length]};">${escapeHtml(initial)}</div>
+          <div class="name">${escapeHtml(app.appName)}</div>
+          <div class="pkg">${escapeHtml(app.packageName)}</div>
+        `;
+        btn.addEventListener("click", () => {
+          sendEnvelope("HANDOFF_LAUNCH_APP", {
+            packageName: app.packageName,
+            appName: app.appName,
+            autoStartCast: true,
+            displayMode: selectedDisplayMode
+          });
+          const mode = selectedDisplayMode === "VIRTUAL_SINGLE_APP" ? t("modeVirtualSuffix") : "";
+          showToast(t("toastLaunchedFmt", { name: app.appName, mode }));
+          switchPage("cast");
+          setRemoteControlMode(true, false);
+        });
+        box.appendChild(btn);
+      });
+    } catch (_) {
+      showToast(t("toastAppsLoadFailed"));
+    }
+  }
+  document.getElementById("btnLoadApps").addEventListener("click", loadApps);
+
+  document.querySelectorAll("#displayModeGroup .seg-pill").forEach(btn => {
+    btn.addEventListener("click", () => {
+      selectedDisplayMode = btn.dataset.dmode || "MIRROR";
+      document.querySelectorAll("#displayModeGroup .seg-pill").forEach(el => {
+        el.classList.toggle("active", el === btn);
+      });
+    });
+  });
+
+  function formatBytes(b) {
+    if (b >= 1073741824) return (b / 1073741824).toFixed(2) + " GB";
+    if (b >= 1048576) return (b / 1048576).toFixed(1) + " MB";
+    if (b >= 1024) return (b / 1024).toFixed(1) + " KB";
+    return b + " B";
+  }
+
+  async function downloadFileWithHeader(fileId, fileName) {
+    if (!sessionToken && deviceSecret) await renewSessionWithDeviceSecret();
+    if (!sessionToken) {
+      showToast(t("toastNeedPairDownload"));
+      openAddDeviceModal();
+      return;
+    }
+    try {
+      const res = await fetch(`/api/files/download?id=${encodeURIComponent(fileId)}`, {
+        headers: { "X-Cast-Token": sessionToken }
+      });
+      if (!res.ok) {
+        showToast(t("toastDownloadFailedCodeFmt", { code: res.status }));
+        return;
+      }
+      const blob = await res.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = blobUrl;
+      a.download = fileName || "download.bin";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
+    } catch (e) {
+      showToast(t("toastDownloadFailedFmt", { err: e.message }));
+    }
+  }
+
+  let lastFiles = [];
+  function renderFilesList(files) {
+    const listEl = document.getElementById("filesList");
+    const countBadge = document.getElementById("filesCountBadge");
+    countBadge.textContent = t("filesCountFmt", { count: files.length });
+    if (!files.length) {
+      listEl.innerHTML = `<div class="muted">${escapeHtml(sessionToken ? t("filesEmpty") : t("filesPairHint"))}</div>`;
+      return;
+    }
+    listEl.innerHTML = "";
+    files.forEach(f => {
+      const row = document.createElement("div");
+      row.className = "file-item";
+      const meta = t("fileMetaFromFmt", {
+        size: formatBytes(f.sizeBytes || 0),
+        source: f.sourceDevice || t("fileSourceNearby")
+      });
+      row.innerHTML = `
+        <div style="display:flex;align-items:center;gap:12px;min-width:0;flex:1;">
+          <span class="file-kind ${f.isApk ? "apk" : ""}">${escapeHtml(f.isApk ? t("fileKindApk") : t("fileKindRegular"))}</span>
+          <div style="min-width:0;">
+            <div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(f.fileName)}</div>
+            <div class="muted">${escapeHtml(meta)}</div>
+          </div>
+        </div>
+        <div class="row">
+          <button type="button" class="btn" data-dl-id="${escapeHtml(f.fileId)}">${escapeHtml(t("btnDownload"))}</button>
+          <button type="button" class="btn btn-danger" data-del-id="${escapeHtml(f.fileId)}">${escapeHtml(t("btnDelete"))}</button>
+        </div>
+      `;
+      row.querySelector("button[data-dl-id]").addEventListener("click", () => {
+        downloadFileWithHeader(f.fileId, f.fileName);
+      });
+      row.querySelector("button[data-del-id]").addEventListener("click", async () => {
+        try {
+          const delRes = await fetch(`/api/files?id=${encodeURIComponent(f.fileId)}`, {
+            method: "DELETE",
+            headers: { "X-Cast-Token": sessionToken }
+          });
+          if (delRes.ok) {
+            showToast(t("toastFileDeletedFmt", { name: f.fileName }));
+            loadFiles();
+          }
+        } catch (_) {}
+      });
+      listEl.appendChild(row);
+    });
+  }
+
+  async function loadFiles() {
+    if (!sessionToken) return;
+    try {
+      const res = await fetch("/api/files", { headers: { "X-Cast-Token": sessionToken } });
+      if (!res.ok) return;
+      const data = await res.json();
+      lastFiles = data.files || [];
+      renderFilesList(lastFiles);
+    } catch (_) {}
+  }
+
+  async function uploadSelectedFile(file) {
+    if (!file) return;
+    if (!sessionToken && deviceSecret) await renewSessionWithDeviceSecret();
+    if (!sessionToken) {
+      showToast(t("toastNeedPairUpload"));
+      openAddDeviceModal();
+      return;
+    }
+    const track = document.getElementById("uploadProgressTrack");
+    const fill = document.getElementById("uploadProgressFill");
+    const status = document.getElementById("uploadStatusText");
+    track.style.display = "block";
+    fill.style.width = "0%";
+    status.textContent = t("uploadSendingFmt", { name: file.name, size: formatBytes(file.size) });
+
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/files/upload", true);
+    xhr.setRequestHeader("X-Cast-Token", sessionToken);
+    xhr.setRequestHeader("X-File-Name", encodeURIComponent(file.name));
+    xhr.setRequestHeader("X-Source-Device", encodeURIComponent(t("clientNameWeb")));
+    xhr.setRequestHeader("Content-Type", "application/octet-stream");
+
+    xhr.upload.onprogress = (ev) => {
+      if (ev.lengthComputable && ev.total > 0) {
+        const pct = Math.min(100, Math.round((ev.loaded * 100) / ev.total));
+        fill.style.width = pct + "%";
+        status.textContent = t("uploadProgressFmt", {
+          name: file.name,
+          pct,
+          sent: formatBytes(ev.loaded),
+          total: formatBytes(ev.total)
+        });
+      }
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        fill.style.width = "100%";
+        status.textContent = t("uploadDoneFmt", { name: file.name });
+        showToast(t("toastUploadSuccessFmt", { name: file.name }));
+        loadFiles();
+      } else {
+        status.textContent = t("uploadFailedCodeFmt", { code: xhr.status });
+        showToast(t("toastUploadFailed"));
+      }
+    };
+    xhr.onerror = () => {
+      status.textContent = t("uploadNetError");
+      showToast(t("toastUploadFailed"));
+    };
+    xhr.send(file);
+  }
+
+  const fileInputEl = document.getElementById("fileInput");
+  const dropzoneEl = document.getElementById("fileDropzone");
+  document.getElementById("btnSelectFile").addEventListener("click", (e) => {
+    e.stopPropagation();
+    fileInputEl.click();
+  });
+  dropzoneEl.addEventListener("click", () => fileInputEl.click());
+  fileInputEl.addEventListener("change", () => {
+    if (fileInputEl.files && fileInputEl.files[0]) {
+      uploadSelectedFile(fileInputEl.files[0]);
+      fileInputEl.value = "";
+    }
+  });
+  dropzoneEl.addEventListener("dragover", (e) => { e.preventDefault(); dropzoneEl.classList.add("dragover"); });
+  dropzoneEl.addEventListener("dragleave", () => dropzoneEl.classList.remove("dragover"));
+  dropzoneEl.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dropzoneEl.classList.remove("dragover");
+    if (e.dataTransfer?.files && e.dataTransfer.files[0]) {
+      uploadSelectedFile(e.dataTransfer.files[0]);
+    }
+  });
+  document.getElementById("btnRefreshFiles").addEventListener("click", loadFiles);
+
+  document.getElementById("btnOpenUrl").addEventListener("click", () => {
+    const val = document.getElementById("handoffInput").value.trim();
+    if (!val) return;
+    sendEnvelope("HANDOFF_OPEN_URL", { url: val, title: t("handoffUrlTitle") });
+    showToast(t("toastUrlSent"));
+  });
+  document.getElementById("btnSyncClip").addEventListener("click", () => {
+    const val = document.getElementById("handoffInput").value;
+    if (!val) return;
+    sendEnvelope("HANDOFF_CLIPBOARD", { text: val, sourceDevice: t("clientNameWeb") });
+    showToast(t("toastClipSent"));
+  });
+
+  /* ==================== REVERSE SCREEN PUSH ==================== */
+  function encodeQcf1Jpeg(jpegBytes, width, height, tsUs) {
+    const buf = new ArrayBuffer(HEADER_SIZE + jpegBytes.byteLength);
+    const view = new DataView(buf);
+    view.setUint8(0, 0x51); view.setUint8(1, 0x43); view.setUint8(2, 0x46); view.setUint8(3, 0x31);
+    view.setUint8(4, 1);
+    view.setUint8(5, CODEC_JPEG);
+    view.setUint8(6, FLAG_KEYFRAME);
+    view.setUint8(7, 0);
+    view.setBigInt64(8, BigInt(tsUs), false);
+    view.setUint16(16, width, false);
+    view.setUint16(18, height, false);
+    view.setUint32(20, jpegBytes.byteLength, false);
+    new Uint8Array(buf, HEADER_SIZE).set(jpegBytes);
+    return buf;
+  }
+
+  document.getElementById("btnPushScreen").addEventListener("click", async () => {
+    if (!sessionToken || !wsAuthenticated) {
+      showToast(t("toastNeedPairPush"));
+      openAddDeviceModal();
+      return;
+    }
+    if (!navigator.mediaDevices?.getDisplayMedia) {
+      showToast(t("toastPushUnsupported"));
+      return;
+    }
+    try {
+      pushStream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 15 }, audio: false });
+      pushVideo = document.createElement("video");
+      pushVideo.srcObject = pushStream;
+      await pushVideo.play();
+      pushCanvas = document.createElement("canvas");
+      const pctx = pushCanvas.getContext("2d");
+
+      sendEnvelope("STREAM_START", { role: "PUBLISHER", codec: "JPEG", width: 1280, height: 720, fps: 15 });
+      document.getElementById("btnPushScreen").style.display = "none";
+      document.getElementById("btnStopPush").style.display = "inline-flex";
+
+      let busy = false;
+      pushTimer = setInterval(() => {
+        if (busy || !ws || ws.readyState !== WebSocket.OPEN || !pushVideo.videoWidth) return;
+        busy = true;
+        const scale = Math.min(1, 1280 / pushVideo.videoWidth);
+        const w = Math.max(320, Math.round(pushVideo.videoWidth * scale));
+        const h = Math.max(180, Math.round(pushVideo.videoHeight * scale));
+        pushCanvas.width = w; pushCanvas.height = h;
+        pctx.drawImage(pushVideo, 0, 0, w, h);
+        pushCanvas.toBlob(async (blob) => {
+          try {
+            if (blob && ws && ws.readyState === WebSocket.OPEN) {
+              const bytes = new Uint8Array(await blob.arrayBuffer());
+              ws.send(encodeQcf1Jpeg(bytes, w, h, Math.round(performance.now() * 1000)));
+            }
+          } finally { busy = false; }
+        }, "image/jpeg", 0.72);
+      }, 66);
+
+      pushStream.getVideoTracks()[0].addEventListener("ended", stopReversePush);
+      showToast(t("toastPushStarted"));
+    } catch (_) {
+      showToast(t("toastPushCancelled"));
+    }
+  });
+
+  function stopReversePush() {
+    if (pushTimer) { clearInterval(pushTimer); pushTimer = null; }
+    if (pushStream) { pushStream.getTracks().forEach(t => t.stop()); pushStream = null; }
+    document.getElementById("btnPushScreen").style.display = "inline-flex";
+    document.getElementById("btnStopPush").style.display = "none";
+    sendEnvelope("STREAM_STOP");
+    showToast(t("toastPushStopped"));
+  }
+  document.getElementById("btnStopPush").addEventListener("click", stopReversePush);
+
+  /* ==================== LANGUAGE SWITCHING, ABOUT, LOG EXPORT & ONBOARDING ==================== */
+  function renderAboutDisplay(about) {
+    const verEl = document.getElementById("aboutVersionVal");
+    const licEl = document.getElementById("aboutLicenseVal");
+    const privEl = document.getElementById("aboutPrivacyVal");
+    const fbEl = document.getElementById("aboutFeedbackVal");
+    if (verEl && about) {
+      verEl.textContent = `v${about.versionName || "1.0.0"} (Build ${about.versionCode || 100}${about.buildCommit ? " · " + about.buildCommit : ""})`;
+    }
+    if (licEl) licEl.textContent = (about && about.license) ? about.license : "MIT";
+    if (privEl) privEl.textContent = t("aboutPrivacyVal");
+    if (fbEl) {
+      const fb = (about && typeof about.feedback === "string") ? about.feedback.trim() : "";
+      fbEl.textContent = fb || t("aboutFeedbackLocal");
+    }
+  }
+
+  function applyLang(lang) {
+    currentLang = I18N[lang] ? lang : "zh";
+    localStorage.setItem("qc_web_lang", currentLang);
+    document.documentElement.lang = currentLang === "en" ? "en" : "zh-CN";
+    document.title = t("pageTitle");
+    document.querySelectorAll("[data-i18n]").forEach(el => {
+      const k = el.getAttribute("data-i18n");
+      if (k) el.textContent = t(k);
+    });
+    document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
+      const k = el.getAttribute("data-i18n-placeholder");
+      if (k) el.setAttribute("placeholder", t(k));
+    });
+    document.querySelectorAll("#langSwitchGroup .seg-pill").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.lang === currentLang);
+    });
+    updateRotateBtnLabel();
+    updateConnectionIndicators(lastConnState, lastConnTextKey);
+    updateAuthUi(Boolean(sessionToken));
+    updateAudioAbrHud();
+    if (lastInfo) renderInfoDisplay(lastInfo);
+    renderPeersList(lastPeers);
+    renderFilesList(lastFiles);
+    renderAboutDisplay(lastAbout);
+  }
+
+  document.querySelectorAll("#langSwitchGroup .seg-pill").forEach(btn => {
+    btn.addEventListener("click", () => applyLang(btn.dataset.lang || "zh"));
+  });
+
+  const onboardingModal = document.getElementById("onboardingModal");
+  function openOnboardingModal() {
+    if (onboardingModal) onboardingModal.classList.add("open");
+  }
+  function closeOnboardingModal(markDone) {
+    if (onboardingModal) onboardingModal.classList.remove("open");
+    if (markDone) localStorage.setItem("qc_web_onboarding_done", "1");
+  }
+  document.getElementById("btnOpenOnboarding")?.addEventListener("click", openOnboardingModal);
+  document.getElementById("btnCloseOnboarding")?.addEventListener("click", () => closeOnboardingModal(true));
+  onboardingModal?.addEventListener("click", (e) => {
+    if (e.target === onboardingModal) closeOnboardingModal(true);
+  });
+
+  async function fetchAbout() {
+    try {
+      const res = await fetch("/api/about");
+      if (!res.ok) return null;
+      const about = await res.json();
+      lastAbout = about;
+      renderAboutDisplay(about);
+      return about;
+    } catch (_) {
+      renderAboutDisplay(lastAbout);
+      return null;
+    }
+  }
+
+  document.getElementById("btnWebCheckUpdate")?.addEventListener("click", async () => {
+    const about = await fetchAbout();
+    const ver = about?.versionName || lastAbout?.versionName || "1.0.0";
+    showToast(`${t("toastUpdateChecked")}v${ver}${t("toastUpdateHint")}`);
+  });
+
+  document.getElementById("btnExportLogs")?.addEventListener("click", async () => {
+    if (!sessionToken && deviceSecret) await renewSessionWithDeviceSecret();
+    if (!sessionToken) {
+      showToast(t("toastNeedPairLogs"));
+      openAddDeviceModal();
+      return;
+    }
+    try {
+      const res = await fetch("/api/logs/export", {
+        headers: { "X-Cast-Token": sessionToken }
+      });
+      if (!res.ok) {
+        showToast(`${t("toastLogsFailed")} (HTTP ${res.status})`);
+        return;
+      }
+      const blob = await res.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = blobUrl;
+      a.download = "questcast-android-logs.txt";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
+      showToast(t("toastLogsExported"));
+    } catch (e) {
+      showToast(`${t("toastLogsFailed")}: ${e.message}`);
+    }
+  });
+
+  /* ==================== BOOTSTRAP ==================== */
+  applyLang(currentLang);
+  renderStageQr(location.origin);
+  updateAuthUi(Boolean(sessionToken));
+  updateAudioAbrHud();
+  if (!localStorage.getItem("qc_web_onboarding_done")) {
+    openOnboardingModal();
+  }
+
+  // Support deep link e.g. /?page=cast&control=1
+  const urlParams = new URLSearchParams(location.search);
+  const initPage = urlParams.get("page");
+  if (initPage && document.getElementById("page-" + initPage)) {
+    switchPage(initPage);
+  }
+  if (urlParams.get("control") === "1") {
+    setRemoteControlMode(true, false);
+  }
+
+  fetchAbout();
+  fetchInfo();
+  fetchPeers();
+  if (sessionToken) loadFiles();
+  connectWs();
+  setInterval(fetchInfo, 5000);
+  setInterval(fetchPeers, 6000);
+  setInterval(() => {
+    if (ws && ws.readyState === WebSocket.OPEN && wsAuthenticated) {
+      sendEnvelope("PING", { ts: Date.now() });
+      if (currentFps > 0) {
+        const qDepth = videoDecoder && typeof videoDecoder.decodeQueueSize === "number" ? videoDecoder.decodeQueueSize : 0;
+        sendEnvelope("STREAM_METRICS", {
+          fps: currentFps,
+          rttMs: lastRttMs,
+          droppedFrames: droppedFramesWindow,
+          queueDepth: qDepth
+        });
+        droppedFramesWindow = 0;
+      }
+    }
+  }, 2000);
+})();
+</script>
+</body>
+</html>

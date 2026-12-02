@@ -1,0 +1,18 @@
+{
+  "android": {
+    "versionName": "1.0.0",
+    "versionCode": 100,
+    "releaseNotes": "星链投屏 v1.0.0 正式版：支持 Quest / 手机 / 电视局域网低延迟互投、48kHz 声音同步、远程触控、应用与 APK 流转、检查更新与多语言。",
+    "downloadUrl": "https://example.com/questcast/releases/questcast-android-1.0.0.apk",
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "mandatory": false
+  },
+  "desktop": {
+    "versionName": "1.0.0",
+    "buildNumber": 100,
+    "releaseNotes": "星链投屏桌面端 v1.0.0 正式版：支持系统托盘驻留、开机自启、单实例防多开、本机键鼠反控与检查更新。",
+    "downloadUrl": "https://example.com/questcast/releases/questcast-desktop-1.0.0-windows-amd64.exe",
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "mandatory": false
+  }
+}

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  QuestLinkCast Network Security Configuration.
+  Android's <domain-config> does not support RFC1918 CIDR wildcards (192.168.0.0/16,
+  10.0.0.0/8, 172.16.0.0/12), so raw LAN IP HTTP/WebSocket connections require
+  cleartextTrafficPermitted="true" on base-config. All server endpoints enforce strict
+  private/loopback LAN-only peer checks and DNS-rebinding Host/Origin guards.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

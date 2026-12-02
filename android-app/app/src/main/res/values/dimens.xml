@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Phone Baseline Typography (Zero 10sp/11sp anywhere) -->
+    <dimen name="text_hero_title">21sp</dimen>
+    <dimen name="text_title">20sp</dimen>
+    <dimen name="text_card_title">17sp</dimen>
+    <dimen name="text_body">14sp</dimen>
+    <dimen name="text_subtitle">13sp</dimen>
+    <dimen name="text_button">14sp</dimen>
+    <dimen name="text_caption">13sp</dimen>
+    <dimen name="text_pin">28sp</dimen>
+    <dimen name="text_brand">19sp</dimen>
+
+    <!-- Layout & Spacing -->
+    <dimen name="sidebar_width">196dp</dimen>
+    <dimen name="hero_art_height">76dp</dimen>
+    <dimen name="hero_art_height_wide">148dp</dimen>
+    <dimen name="page_padding">16dp</dimen>
+    <dimen name="card_padding">16dp</dimen>
+    <dimen name="card_gap">12dp</dimen>
+    <dimen name="bento_card_height">94dp</dimen>
+    <dimen name="control_card_height">92dp</dimen>
+    <dimen name="button_height">46dp</dimen>
+    <dimen name="segment_height">42dp</dimen>
+    <dimen name="nav_item_height">48dp</dimen>
+    <dimen name="icon_box_size">46dp</dimen>
+    <dimen name="icon_glyph_size">24dp</dimen>
+</resources>
